@@ -1,67 +1,70 @@
-// Letterchain — tiny sounds, synthesized with WebAudio so the game ships no
-// audio files at all. All of it is optional: a browser without audio, or a
-// player who never interacts, simply plays silent.
+// Word Cascade — tiny synthesized sounds, WebAudio only, no audio files.
+// The context is created on the first user gesture; before that every
+// call is a silent no-op, so autoplay policies never complain.
 
 let context = null;
 
-/** The shared AudioContext, created on the first user gesture. */
-function audioContext() {
-  if (context !== null) return context;
-  try {
-    const Ctor = window.AudioContext ?? window.webkitAudioContext;
-    context = Ctor ? new Ctor() : null;
-  } catch {
-    context = null;
+/** The shared AudioContext, or null before the first gesture. */
+function audio() {
+  if (typeof window === 'undefined') return null;
+  if (!context) {
+    try {
+      const Ctor = window.AudioContext || window.webkitAudioContext;
+      if (!Ctor) return null;
+      context = new Ctor();
+    } catch {
+      return null;
+    }
   }
+  if (context.state === 'suspended') context.resume().catch(() => {});
   return context;
 }
 
-/** One short tone: `freq` in Hz, `seconds` long, `type` an oscillator shape. */
-function blip(freq, seconds, type = 'sine', when = 0) {
-  const ctx = audioContext();
-  if (ctx === null) return;
+/** One short tone: frequency, seconds, shape, and loudness. */
+function tone(freq, seconds, type = 'sine', gain = 0.08) {
+  const ctx = audio();
+  if (!ctx) return;
   try {
-    if (ctx.state === 'suspended') void ctx.resume();
     const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
+    const amp = ctx.createGain();
     osc.type = type;
     osc.frequency.value = freq;
-    gain.gain.setValueAtTime(0.0001, ctx.currentTime + when);
-    gain.gain.exponentialRampToValueAtTime(0.12, ctx.currentTime + when + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + when + seconds);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(ctx.currentTime + when);
-    osc.stop(ctx.currentTime + when + seconds + 0.05);
+    amp.gain.setValueAtTime(gain, ctx.currentTime);
+    amp.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + seconds);
+    osc.connect(amp).connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + seconds);
   } catch {
     // Sound is garnish; a failure here must never break the game.
   }
 }
 
-/** Unlock audio on a gesture, so later blips are allowed to sound. */
-export function unlockAudio() {
-  audioContext();
+/** A tile joins the trace. */
+export function playPop() {
+  tone(620, 0.06, 'triangle', 0.05);
 }
 
-/** A soft click for typing and tile taps. */
-export function playClick() {
-  blip(660, 0.06, 'triangle');
-}
-
-/** Two rising notes for a word well played. */
+/** A word scored. */
 export function playGood() {
-  blip(523, 0.12, 'sine');
-  blip(784, 0.16, 'sine', 0.09);
+  tone(523, 0.09, 'sine', 0.09);
+  setTimeout(() => tone(784, 0.12, 'sine', 0.09), 70);
 }
 
-/** One low note for a word the chain refuses. */
+/** A word was refused. */
 export function playBad() {
-  blip(180, 0.18, 'sawtooth');
+  tone(160, 0.15, 'sawtooth', 0.05);
 }
 
-/** A little fanfare for the end of a round. */
+/** A level-up: a little rising run. */
+export function playLevel() {
+  [440, 554, 659, 880].forEach((freq, i) => {
+    setTimeout(() => tone(freq, 0.1, 'sine', 0.08), i * 80);
+  });
+}
+
+/** The round is over. */
 export function playEnd() {
-  blip(523, 0.14, 'sine');
-  blip(659, 0.14, 'sine', 0.12);
-  blip(784, 0.22, 'sine', 0.24);
+  [392, 330, 262].forEach((freq, i) => {
+    setTimeout(() => tone(freq, 0.16, 'sine', 0.08), i * 120);
+  });
 }
