@@ -1,6 +1,6 @@
-// Letterchain — letter values, the tile bag, and the seeded random source.
-// Every random draw in a round comes from one mulberry32 stream, so a seed
-// replays the same rack, the same seed word and the same refill tiles.
+// Word Cascade — letter values, the tile bag, and the seeded random source.
+// Every random draw in a round comes from one seeded stream, so a seed
+// replays the same grid, the same gold tiles and the same refill letters.
 
 /** Scrabble-style point value of one letter. */
 export const LETTER_POINTS = {
@@ -9,11 +9,15 @@ export const LETTER_POINTS = {
   Y: 4, Z: 10,
 };
 
-/** The tile bag: one string, each letter repeated by its Scrabble frequency. */
+/**
+ * The tile bag: each letter repeated by its English frequency, so the grid
+ * feels like real letters instead of uniform noise. Vowels are plentiful
+ * enough that a 5x5 grid almost always holds a word.
+ */
 export const TILE_BAG =
   'AAAAAAAAABBCCDDDDEEEEEEEEEEEEFFGGGHHIIIIIIIIIJKLLLLMMNNNNNNOOOOOOOOPPQRRRRRRSSSSTTTTTTUUUUVVWWXYYZ';
 
-/** The vowels, used to guarantee a playable rack. */
+/** The vowels, used to keep every grid playable. */
 export const VOWELS = 'AEIOU';
 
 /** Points of a single letter, 0 for anything outside A-Z. */
@@ -22,18 +26,18 @@ export function letterPoints(letter) {
 }
 
 /**
- * mulberry32: a small deterministic generator. `seed` is any integer; the same
- * seed always yields the same stream, which is what makes screenshot scenes
- * and replays reproducible.
+ * A small deterministic generator (splitmix-style). The same seed always
+ * yields the same stream, which is what makes screenshot scenes and
+ * replays reproducible.
  */
 export function makeRng(seed) {
-  let a = seed >>> 0;
+  let a = (seed >>> 0) || 1;
   return function next() {
     a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    a = (a + 0x9e3779b9) | 0;
+    let t = Math.imul(a ^ (a >>> 16), 0x21f0aaad);
+    t = Math.imul(t ^ (t >>> 15), 0x735a2d97);
+    return ((t ^ (t >>> 15)) >>> 0) / 4294967296;
   };
 }
 
@@ -47,36 +51,6 @@ export function drawTile(rng) {
   return TILE_BAG[randomInt(rng, TILE_BAG.length)];
 }
 
-/**
- * Draw a fresh rack of `size` tiles. At least two of them are vowels, so the
- * rack is almost always playable, and no letter appears more than twice —
- * a rack of seven E's is no fun for anyone.
- */
-export function drawRack(rng, size = 7) {
-  const rack = [];
-  const counts = {};
-  while (rack.length < size) {
-    const letter = drawTile(rng);
-    const count = counts[letter] ?? 0;
-    if (count >= 2) continue;
-    counts[letter] = count + 1;
-    rack.push(letter);
-  }
-  const vowelCount = rack.filter((letter) => VOWELS.includes(letter)).length;
-  if (vowelCount < 2) {
-    // Swap two consonants for vowels, keeping the rack drawable and fair.
-    let swapped = 0;
-    for (let i = 0; i < rack.length && swapped < 2 - vowelCount; i += 1) {
-      if (VOWELS.includes(rack[i])) continue;
-      const vowel = VOWELS[randomInt(rng, VOWELS.length)];
-      counts[rack[i]] -= 1;
-      rack[i] = vowel;
-      swapped += 1;
-    }
-  }
-  return rack;
-}
-
 /** A shuffled copy of an array, using the same stream. */
 export function shuffleCopy(rng, items) {
   const copy = [...items];
@@ -87,23 +61,9 @@ export function shuffleCopy(rng, items) {
   return copy;
 }
 
-/** Count how many of each letter a rack (or a word) holds. */
+/** Count how many of each letter a list of tiles holds. */
 export function letterCounts(letters) {
   const counts = {};
   for (const letter of letters) counts[letter] = (counts[letter] ?? 0) + 1;
   return counts;
-}
-
-/**
- * Make sure `rack` holds at least one `letter`, swapping it in for a random
- * other tile when it does not. The chain rule demands a word starting with
- * the required letter, so a rack without it is a dead end — this keeps every
- * rack playable.
- */
-export function ensureLetter(rack, letter, rng) {
-  if (rack.includes(letter)) return rack;
-  const copy = [...rack];
-  const index = randomInt(rng, copy.length);
-  copy[index] = letter;
-  return copy;
 }
