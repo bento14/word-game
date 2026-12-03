@@ -1,56 +1,53 @@
-// Letterchain — the screenshot scenes behind ?shot=start|play|end&seed=N.
+// Word Cascade — the screenshot scenes behind ?shot=start|play|end&seed=N.
 // Each scene plays the real rules forward from a fresh round for a fixed
 // number of moves, steered by a simple autopilot: take the longest word the
-// rack can spell under the chain rule, redraw when none exists. The same seed
-// always gives the same frame, and every frame is a real game state.
+// board can spell. The same seed always gives the same frame, and every
+// frame is a real game state.
 
 import { WORDS } from './words.js';
-import { findPlayableWords } from './rules.js';
+import { findPlayableWord } from './grid.js';
 import {
   SCREEN_OVER, SCREEN_PLAYING, SCREEN_TITLE,
-  createGame, endRound, redrawRack, startRound, submitWord,
+  createGame, endRound, startRound, submitPath,
 } from './state.js';
 
 /** How many words the play scene banks before the frame is taken. */
-const PLAY_WORDS = 5;
+const PLAY_WORDS = 4;
 /** How many words the end scene banks before time runs out. */
 const END_WORDS = 9;
 
-/** One autopilot move: play the longest legal word, or redraw the rack. */
+/** One autopilot move: trace the longest playable word and play it. */
 function autopilotMove(game) {
-  const playable = findPlayableWords(game.requiredLetter, game.rack, WORDS);
-  if (playable.length === 0) {
-    redrawRack(game);
-    return false;
-  }
-  game.current = playable[0];
-  submitWord(game);
-  return true;
+  const found = findPlayableWord(game.grid, WORDS);
+  if (!found) return false;
+  game.path = found.path;
+  return submitPath(game);
 }
 
-/** Play up to `count` words, redrawing whenever the rack offers nothing. */
+/** Play up to `count` words with the autopilot. */
 function playWords(game, count) {
   let played = 0;
   let guard = 0;
-  while (played < count && guard < 60) {
+  while (played < count && guard < 40) {
     guard += 1;
     if (autopilotMove(game)) played += 1;
+    else break;
   }
   return played;
 }
 
 /**
- * Set `game` to the named scene and return the screen to show. Any name
- * other than play or end is the title scene: a fresh round, unplayed.
+ * Set `game` to the named scene. Any name other than play or end is the
+ * title scene: a fresh round, unplayed.
  */
 export function stageShot(name, seed = 1) {
   const game = createGame(seed);
   startRound(game);
   if (name === 'play') {
     playWords(game, PLAY_WORDS);
-    game.timeLeft = 62;
+    game.timeLeft = 58;
     game.screen = SCREEN_PLAYING;
-    game.feedback = 'Nice chain! Keep it going — next word starts with ' + game.requiredLetter + '.';
+    game.feedback = 'Cascade! Fresh letters rained in — keep the streak alive.';
     game.feedbackKind = 'good';
     return game;
   }
