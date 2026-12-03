@@ -3,18 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Letterchain — every word starts where the last one ended</title>
+<title>Word Cascade — trace words, pop tiles, rain letters</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="./style.css">
 </head>
 <body>
 <div id="app">
   <header class="topbar">
-    <div class="brand">LETTER<span>CHAIN</span></div>
+    <div class="brand">WORD<span>CASCADE</span></div>
     <div class="top-stats">
       <div class="stat"><span class="label">SCORE</span><span class="value" id="score">0</span></div>
       <div class="stat"><span class="label">BEST</span><span class="value" id="best">0</span></div>
       <div class="stat"><span class="label">WORDS</span><span class="value" id="wordCount">0</span></div>
+      <div class="stat"><span class="label">LEVEL</span><span class="value" id="level">1</span></div>
+      <div class="stat"><span class="label">STREAK</span><span class="value" id="streak">×1</span></div>
     </div>
     <div class="timer-wrap">
       <div class="timer-bar" id="timerBar"></div>
@@ -23,36 +25,37 @@
   </header>
 
   <main class="board">
-    <section class="chain-panel" aria-label="Word chain">
-      <div class="chain-label">THE CHAIN — every word starts with the last letter of the one before it</div>
-      <div class="chain-trail" id="chainTrail"></div>
-      <div class="required" id="requiredBox">
-        <span class="required-label">NEXT WORD MUST START WITH</span>
-        <span class="required-letter" id="requiredLetter">?</span>
+    <section class="grid-panel" aria-label="Letter grid">
+      <div class="grid-label">TRACE A WORD — neighbours touch, even diagonally</div>
+      <div class="grid" id="grid" aria-label="5 by 5 letter grid"></div>
+      <div class="streak-wrap" aria-label="Streak timer">
+        <div class="streak-bar" id="streakBar"></div>
+        <div class="streak-note">Play fast to keep the streak — it multiplies every word.</div>
       </div>
+      <div class="trail" id="trail" aria-label="Words played"></div>
     </section>
 
     <section class="play-panel">
-      <div class="current-word" id="currentWord" aria-live="polite"></div>
-      <div class="feedback" id="feedback">Type a word from your rack, or click the tiles.</div>
-      <div class="rack" id="rack" aria-label="Letter rack"></div>
+      <div class="current-word" id="currentWord" aria-live="polite">—</div>
+      <div class="feedback" id="feedback">Trace letters to spell a word — or just type it.</div>
+      <div class="last-score" id="lastScore">Play a word to score.</div>
       <div class="actions">
-        <button id="btnShuffle" type="button" title="Rearrange the rack (free)">Shuffle</button>
-        <button id="btnRedraw" type="button" title="Draw 7 fresh letters (−5 points)">Redraw −5</button>
-        <button id="btnSkip" type="button" title="New starting letter, chain resets (−10 points)">Skip −10</button>
-        <button id="btnSubmit" type="button" class="primary" title="Play the word (Enter)">Play word ⏎</button>
+        <button id="btnHint" type="button" title="Show the longest word on the board (−15 points)">Hint −15</button>
+        <button id="btnShuffle" type="button" title="Reshuffle the board's letters (−10 points)">Shuffle −10</button>
+        <button id="btnClear" type="button" title="Clear the trace (Esc)">Clear</button>
+        <button id="btnSubmit" type="button" class="primary" title="Play the traced or typed word (Enter)">Play word ⏎</button>
       </div>
-      <div class="hint">Keyboard: type letters · Backspace undo · Enter play · S shuffle · R redraw</div>
+      <div class="hint">Mouse: drag across tiles · Keyboard: type the word, Enter to play · H hint · S shuffle · Esc clear</div>
     </section>
 
     <aside class="howto" aria-label="How to play">
       <h2>How to play</h2>
       <ol>
-        <li><b>The twist:</b> each word you play must start with the <b>last letter</b> of the previous word. The chain never breaks — it just bends.</li>
-        <li>Build words from the <b>7 tiles</b> on your rack. Every tile is used once per word.</li>
-        <li><b>Longer is richer:</b> 5+ letters earn a bonus, a full 7-letter rack earns +15.</li>
-        <li>Keep the chain alive: every word in a row adds a <b>combo bonus</b>. Skip or redraw costs points.</li>
-        <li><b>90 seconds.</b> How long can you keep the chain going?</li>
+        <li><b>The twist:</b> trace a word across the grid — then its tiles <b>pop</b>, the letters above <b>fall</b>, and fresh letters <b>rain in</b>. Every word reshapes the board.</li>
+        <li>Words need <b>3+ letters</b> and must be in the word list. Neighbours touch, even diagonally; no tile twice.</li>
+        <li><b>Gold tiles pay double.</b> Long words pay more: 5+ letters +5, 7 letters +20.</li>
+        <li><b>Streak:</b> play words within 8 seconds of each other to multiply — up to ×5.</li>
+        <li><b>Level up</b> every 200 points for +10 seconds. <b>90 seconds</b> on the clock. How high can the cascade go?</li>
       </ol>
       <div class="points-key" id="pointsKey"></div>
     </aside>
@@ -60,29 +63,29 @@
 
   <div class="overlay" id="titleOverlay">
     <div class="overlay-card">
-      <div class="logo">LETTER<span>CHAIN</span></div>
-      <p class="tagline">The word game where every word starts where the last one ended.</p>
+      <div class="logo">WORD<span>CASCADE</span></div>
+      <p class="tagline">Trace words. Pop tiles. Rain letters. Chain the cascade.</p>
       <div class="rules">
-        <p><b>1.</b> A seed word starts the chain. Your next word must begin with its <b>last letter</b>.</p>
-        <p><b>2.</b> Spell words from your <b>7-letter rack</b> — type or click the tiles.</p>
-        <p><b>3.</b> Longer words score more. Unbroken chains build a <b>combo</b>. You have <b>90 seconds</b>.</p>
-        <p><b>4.</b> Stuck? Redraw the rack (−5) or skip to a new letter (−10) — but the combo resets.</p>
+        <p><b>1.</b> Drag across touching letters to spell a word — or type it and the game finds the path.</p>
+        <p><b>2.</b> Played tiles pop: letters fall, fresh ones rain in, gold tiles pay double.</p>
+        <p><b>3.</b> Fast words build a streak multiplier (up to ×5); every 200 points levels you up for +10 seconds.</p>
+        <p><b>4.</b> 90 seconds. Stuck? A hint (−15) or a shuffle (−10) gets the board moving again.</p>
       </div>
       <button id="btnPlay" type="button" class="primary big">▶ &nbsp;Play — 90 seconds</button>
-      <p class="controls">Controls: type letters · Backspace · Enter to play · S shuffle · R redraw</p>
+      <p class="controls">Controls: drag tiles · type a word · Enter to play · H hint · S shuffle · Esc clear</p>
       <p class="best-line" id="titleBest"></p>
     </div>
   </div>
 
   <div class="overlay hidden" id="endOverlay">
     <div class="overlay-card">
-      <div class="logo small">LETTER<span>CHAIN</span></div>
-      <h2 id="endTitle">Time! The chain ends here.</h2>
+      <div class="logo small">WORD<span>CASCADE</span></div>
+      <h2 id="endTitle">Time! The letters settle.</h2>
       <div class="final-score"><span id="finalScore">0</span><span class="final-label">points</span></div>
       <div class="end-stats" id="endStats"></div>
-      <div class="end-chain" id="endChain"></div>
+      <div class="end-words" id="endWords"></div>
       <button id="btnAgain" type="button" class="primary big">↻ &nbsp;Play again</button>
-      <p class="controls">Tip: long words and unbroken combos are where the big points live.</p>
+      <p class="controls">Tip: fast words feed the streak, long words feed the score — a 7-letter word at ×5 is where the big points live.</p>
     </div>
   </div>
 </div>
