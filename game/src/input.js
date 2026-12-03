@@ -1,100 +1,150 @@
-// Letterchain — keyboard and mouse input. input.js translates gestures into
-// state calls and hands the sounds and the shake back to main.js; it never
-// decides the rules itself.
+// Word Cascade — input: pointer tracing across the grid, and the keyboard
+// that types a word and lets the game find its path. Both feed the same
+// state; render() is called after every change.
 
+import { adjacent, onBoard } from './grid.js';
 import {
-  SCREEN_PLAYING, backspace, clearCurrent, redrawRack, shuffleRack,
-  skipLetter, submitWord, typeLetter,
+  clearTrace, submitPath, submitTyped, useHint, useShuffle,
 } from './state.js';
-import { playBad, playClick, playGood, unlockAudio } from './audio.js';
-import { shakeCurrentWord } from './render.js';
+import { playBad, playGood, playPop } from './audio.js';
+
+const $ = (id) => document.getElementById(id);
+
+/** Read [row, col] off a tile element, or null. */
+function cellOf(target) {
+  const tile = target.closest ? target.closest('.cell') : null;
+  if (!tile) return null;
+  return [Number(tile.dataset.r), Number(tile.dataset.c)];
+}
+
+/** True when the cell can extend the current trace. */
+function canExtend(game, cell) {
+  if (!onBoard(cell[0], cell[1])) return false;
+  if (game.path.some(([r, c]) => r === cell[0] && c === cell[1])) return false;
+  if (game.path.length === 0) return true;
+  const last = game.path[game.path.length - 1];
+  return adjacent(last, cell);
+}
 
 /**
- * Wire every control to the game. `onChange` runs after each action so the
- * caller can re-render; `onPlay` starts a round from the overlays.
+ * Wire every control. `redraw` repaints after a change; `onStart` begins a
+ * round from the title or end screen.
  */
-export function bindInput(game, onChange, onPlay) {
-  const rackEl = document.getElementById('rack');
-  const submit = () => {
-    if (game.screen !== SCREEN_PLAYING) return;
-    const result = submitWord(game);
-    if (result.ok) playGood();
-    else {
-      playBad();
-      shakeCurrentWord();
+export function bindInput(game, redraw, onStart) {
+  const gridEl = $('grid');
+  let tracing = false;
+
+  function startTrace(cell) {
+    if (game.screen !== 'playing') return;
+    tracing = true;
+    game.hintPath = null;
+    game.typed = '';
+    if (canExtend(game, cell)) {
+      game.path = [cell];
+      playPop();
     }
-    onChange();
-  };
+    redraw();
+  }
 
-  document.getElementById('btnSubmit').addEventListener('click', () => {
-    unlockAudio();
-    submit();
-  });
-  document.getElementById('btnShuffle').addEventListener('click', () => {
-    unlockAudio();
-    shuffleRack(game);
-    playClick();
-    onChange();
-  });
-  document.getElementById('btnRedraw').addEventListener('click', () => {
-    unlockAudio();
-    redrawRack(game);
-    playClick();
-    onChange();
-  });
-  document.getElementById('btnSkip').addEventListener('click', () => {
-    unlockAudio();
-    skipLetter(game);
-    playClick();
-    onChange();
-  });
-  document.getElementById('btnPlay').addEventListener('click', () => {
-    unlockAudio();
-    onPlay();
-  });
-  document.getElementById('btnAgain').addEventListener('click', () => {
-    unlockAudio();
-    onPlay();
-  });
+  function extendTrace(cell) {
+    if (!tracing || game.screen !== 'playing') return;
+    if (canExtend(game, cell)) {
+      game.path.push(cell);
+      playPop();
+      redraw();
+    }
+  }
 
-  // Clicking a rack tile types its letter; clicking a used tile does nothing.
-  rackEl.addEventListener('click', (event) => {
-    const tile = event.target.closest('.tile');
-    if (tile === null || tile.classList.contains('used')) return;
-    unlockAudio();
-    if (typeLetter(game, tile.dataset.letter)) playClick();
-    onChange();
+  function endTrace() {
+    if (!tracing) return;
+    tracing = false;
+    if (game.path.length >= 3) {
+      if (submitPath(game)) playGood();
+      else playBad();
+    } else {
+      clearTrace(game);
+    }
+    redraw();
+  }
+
+  gridEl.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    const cell = cellOf(event.target);
+    if (cell) startTrace(cell);
+  });
+  gridEl.addEventListener('pointerover', (event) => {
+    const cell = cellOf(event.target);
+    if (cell) extendTrace(cell);
+  });
+  window.addEventListener('pointerup', endTrace);
+  gridEl.addEventListener('pointerleave', () => {
+    // A drag that leaves the board keeps tracing until pointerup.
   });
 
-  document.addEventListener('keydown', (event) => {
-    if (game.screen === SCREEN_PLAYING) {
-      if (event.key === 'Enter') {
+  $('btnSubmit').addEventListener('click', () => {
+    if (game.typed) {
+      if (submitTyped(game, game.typed)) playGood();
+      else playBad();
+    } else if (submitPath(game)) playGood();
+    else playBad();
+    redraw();
+  });
+  $('btnClear').addEventListener('click', () => {
+    clearTrace(game);
+    redraw();
+  });
+  $('btnHint').addEventListener('click', () => {
+    if (useHint(game)) playGood();
+    else playBad();
+    redraw();
+  });
+  $('btnShuffle').addEventListener('click', () => {
+    if (useShuffle(game)) playGood();
+    else playBad();
+    redraw();
+  });
+  $('btnPlay').addEventListener('click', onStart);
+  $('btnAgain').addEventListener('click', onStart);
+
+  window.addEventListener('keydown', (event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (game.screen !== 'playing') {
+      if ((event.key === 'Enter' || event.key === ' ') && game.screen !== 'playing') {
         event.preventDefault();
-        submit();
-      } else if (event.key === 'Backspace') {
-        event.preventDefault();
-        backspace(game);
-        onChange();
-      } else if (event.key === 'Escape') {
-        clearCurrent(game);
-        onChange();
-      } else if (/^[a-zA-Z]$/.test(event.key)) {
-        if (typeLetter(game, event.key)) playClick();
-        onChange();
-      } else if (event.key === 's' || event.key === 'S') {
-        shuffleRack(game);
-        playClick();
-        onChange();
-      } else if (event.key === 'r' || event.key === 'R') {
-        redrawRack(game);
-        playClick();
-        onChange();
+        onStart();
       }
-    } else if (event.key === 'Enter') {
-      // Enter on either overlay starts (or restarts) a round.
-      event.preventDefault();
-      unlockAudio();
-      onPlay();
+      return;
+    }
+    const key = event.key;
+    if (/^[a-zA-Z]$/.test(key)) {
+      if (game.path.length > 0) clearTrace(game);
+      if (game.typed.length < 7) game.typed += key.toUpperCase();
+      redraw();
+    } else if (key === 'Backspace') {
+      if (game.typed) {
+        game.typed = game.typed.slice(0, -1);
+      } else {
+        game.path = game.path.slice(0, -1);
+      }
+      redraw();
+    } else if (key === 'Enter') {
+      if (game.typed) {
+        if (submitTyped(game, game.typed)) playGood();
+        else playBad();
+      } else if (submitPath(game)) playGood();
+      else playBad();
+      redraw();
+    } else if (key === 'Escape') {
+      clearTrace(game);
+      redraw();
+    } else if (key === 'h' || key === 'H') {
+      if (useHint(game)) playGood();
+      else playBad();
+      redraw();
+    } else if (key === 's' || key === 'S') {
+      if (useShuffle(game)) playGood();
+      else playBad();
+      redraw();
     }
   });
 }
