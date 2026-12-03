@@ -1,246 +1,276 @@
-// Letterchain — the game state: one round of 90 seconds, from the seed word
-// to the final score. No DOM here: render.js draws this state, input.js
-// feeds it keystrokes and clicks, shots.js drives it for screenshots.
+// Word Cascade — one round, from the title screen to the final score.
+// The state is plain data; render.js draws it, input.js changes it, and
+// shots.js stages it. Nothing here touches the DOM.
 
-import { drawRack, drawTile, ensureLetter, makeRng, randomInt, shuffleCopy } from './letters.js';
-import { WORDS, SEED_WORDS } from './words.js';
+import { WORDS } from './words.js';
 import {
-  RACK_SIZE, REDRAW_COST, SKIP_COST,
-  findPlayableWords, rackAfterWord, scoreWord, validateWord,
+  cascadeGrid, findPath, findPlayableWord, hasPlayableWord, makeGrid,
+  shuffleGrid,
+} from './grid.js';
+import {
+  HINT_COOLDOWN_SECONDS, HINT_COST, SHUFFLE_COST, STREAK_MAX,
+  STREAK_WINDOW_SECONDS, scoreWord, validateWord, wordAndCheck,
 } from './rules.js';
+import { makeRng } from './letters.js';
 
-/** Seconds in one round. */
-export const ROUND_SECONDS = 90;
-
-/** The three screens the game shows. */
 export const SCREEN_TITLE = 'title';
 export const SCREEN_PLAYING = 'playing';
 export const SCREEN_OVER = 'over';
 
-/** Best score, kept in localStorage when the browser allows it. */
-export function loadBest() {
-  try {
-    return Number(localStorage.getItem('letterchain-best') ?? 0) || 0;
-  } catch {
-    return 0;
-  }
-}
+/** A round lasts this many seconds (level-ups add more). */
+export const ROUND_SECONDS = 90;
+/** Every this many points, the level rises and time is added. */
+export const LEVEL_EVERY_POINTS = 200;
+/** A level-up adds this many seconds. */
+export const LEVEL_TIME_BONUS = 10;
+/** How long a "just played" message stays up, in seconds. */
+export const FEEDBACK_HOLD_SECONDS = 4;
 
-export function saveBest(score) {
-  try {
-    localStorage.setItem('letterchain-best', String(score));
-  } catch {
-    // Private mode or no storage: the score simply is not kept.
-  }
-}
-
-/**
- * Draw a rack the player can actually play from: it holds the required
- * letter and at least one legal word. A few random racks are tried first so
- * most racks stay natural; when none works, the rack is seeded with the
- * letters of a real word starting with the required letter, so the chain
- * never hits a dead end the player did not cause.
- */
-export function drawPlayableRack(game) {
-  for (let attempt = 0; attempt < 12; attempt += 1) {
-    const rack = ensureLetter(drawRack(game.rng, RACK_SIZE), game.requiredLetter, game.rng);
-    if (findPlayableWords(game.requiredLetter, rack, WORDS).length > 0) return rack;
-  }
-  const candidates = WORDS.filter(
-    (word) => word[0].toUpperCase() === game.requiredLetter && word.length >= 4 && word.length <= 6,
-  );
-  const word = candidates[randomInt(game.rng, candidates.length)].toUpperCase();
-  const rack = [...word];
-  while (rack.length < RACK_SIZE) rack.push(drawTile(game.rng));
-  return shuffleCopy(game.rng, rack);
-}
-
-/**
- * Refill the rack after a word: keep the leftover tiles, draw fresh ones,
- * and make sure the new rack still offers a word. A few refills are tried;
- * when none works the whole rack is replaced with a playable one.
- */
-function refillRack(game, left) {
-  for (let attempt = 0; attempt < 8; attempt += 1) {
-    const rack = [...left];
-    while (rack.length < RACK_SIZE) rack.push(drawTile(game.rng));
-    const ensured = ensureLetter(rack, game.requiredLetter, game.rng);
-    if (findPlayableWords(game.requiredLetter, ensured, WORDS).length > 0) return ensured;
-  }
-  return drawPlayableRack(game);
-}
-
-/** A fresh, untouched round for the given seed. */
+/** A fresh game for a seed: title screen, untouched board. */
 export function createGame(seed = 1) {
-  const rng = makeRng(seed);
+  const { grid, rng } = makeGrid(seed, WORDS);
   return {
-    rng,
     seed,
+    rng,
+    grid,
     screen: SCREEN_TITLE,
     score: 0,
-    best: loadBest(),
-    wordsPlayed: [],
-    chain: [],
-    requiredLetter: '?',
-    rack: [],
-    current: '',
-    combo: 0,
-    bestCombo: 0,
-    timeLeft: ROUND_SECONDS,
-    feedback: '',
-    feedbackKind: 'info',
-    skips: 0,
-    redraws: 0,
+    best: 0,
+    bestWord: '',
+    wordsFound: 0,
     longestWord: '',
-    newBest: false,
+    level: 1,
+    levelAt: LEVEL_EVERY_POINTS,
+    timeLeft: ROUND_SECONDS,
+    timeMax: ROUND_SECONDS,
+    // The traced path: [[row, col], ...] in trace order.
+    path: [],
+    // The typed buffer, for the type-to-play keyboard feature.
+    typed: '',
+    // The path the hint button is showing, or null.
+    hintPath: null,
+    hintAt: -HINT_COOLDOWN_SECONDS,
+    // Words played this round, newest first, for the trail.
+    trail: [],
+    streak: 1,
+    streakTimer: 0,
+    lastPlayedAt: null,
+    elapsed: 0,
+    feedback: 'Trace letters to spell a word — or just type it.',
+    feedbackKind: '',
+    // The last play's breakdown, shown beside the score.
+    lastScore: null,
+    // How many cascades (words) have rained fresh letters in.
+    cascades: 0,
   };
 }
 
-/** Start a round: draw the rack, pick a seed word, open the chain. */
+/** Start (or restart) the round: fresh board, clock running. */
 export function startRound(game) {
-  const seedWord = SEED_WORDS[randomInt(game.rng, SEED_WORDS.length)].toUpperCase();
-  game.screen = SCREEN_PLAYING;
-  game.score = 0;
-  game.wordsPlayed = [];
-  game.chain = [{ word: seedWord, points: 0, seed: true }];
-  game.requiredLetter = seedWord[seedWord.length - 1];
-  game.rack = drawPlayableRack(game);
-  game.current = '';
-  game.combo = 0;
-  game.bestCombo = 0;
-  game.timeLeft = ROUND_SECONDS;
-  game.feedback = `The chain starts with ${seedWord} — find a word starting with ${game.requiredLetter}!`;
-  game.feedbackKind = 'info';
-  game.skips = 0;
-  game.redraws = 0;
-  game.longestWord = seedWord;
-  game.newBest = false;
-  return game;
+  const fresh = createGame(game.seed + (game.roundsStarted ?? 0));
+  Object.assign(game, fresh, {
+    screen: SCREEN_PLAYING,
+    roundsStarted: (game.roundsStarted ?? 0) + 1,
+  });
 }
 
-/** The tiles of the rack not yet used by the word being typed. */
-export function unusedRack(game) {
-  const remaining = [...game.rack];
-  for (const letter of game.current) {
-    const index = remaining.indexOf(letter);
-    if (index !== -1) remaining.splice(index, 1);
-  }
-  return remaining;
-}
-
-/** Type one letter, if the rack still holds it. Returns true when typed. */
-export function typeLetter(game, rawLetter) {
-  if (game.screen !== SCREEN_PLAYING) return false;
-  const letter = rawLetter.toUpperCase();
-  if (!/^[A-Z]$/.test(letter)) return false;
-  if (!unusedRack(game).includes(letter)) return false;
-  game.current += letter;
-  return true;
-}
-
-/** Undo the last typed letter. */
-export function backspace(game) {
-  game.current = game.current.slice(0, -1);
-}
-
-/** Clear the word being typed. */
-export function clearCurrent(game) {
-  game.current = '';
-}
-
-/**
- * Play the typed word. On success the chain grows, the rack refills from the
- * same stream and the score rises; on failure the word stays and the reason
- * is shown. Returns { ok, points?, reason? }.
- */
-export function submitWord(game) {
-  if (game.screen !== SCREEN_PLAYING) return { ok: false, reason: '' };
-  const check = validateWord(game.current, game.requiredLetter, game.rack);
-  if (!check.ok) {
-    game.feedback = check.reason;
-    game.feedbackKind = 'bad';
-    return { ok: false, reason: check.reason };
-  }
-  const word = check.word;
-  const scored = scoreWord(word, game.combo);
-  game.score += scored.total;
-  game.combo += 1;
-  game.bestCombo = Math.max(game.bestCombo, game.combo);
-  game.wordsPlayed.push({ word, points: scored.total });
-  game.chain.push({ word, points: scored.total });
-  if (word.length > game.longestWord.length) game.longestWord = word;
-  const left = rackAfterWord(game.rack, word);
-  game.requiredLetter = word[word.length - 1];
-  game.rack = refillRack(game, left);
-  game.current = '';
-  const parts = [`${word} +${scored.total}`];
-  if (scored.lengthBonus > 0) parts.push(`length +${scored.lengthBonus}`);
-  if (scored.comboBonus > 0) parts.push(`combo +${scored.comboBonus}`);
-  game.feedback = `${parts.join(' · ')} — next word starts with ${game.requiredLetter}.`;
+/** The round is over: freeze the clock and show the end screen. */
+export function endRound(game) {
+  game.screen = SCREEN_OVER;
+  game.timeLeft = 0;
+  game.path = [];
+  game.typed = '';
+  game.hintPath = null;
+  game.feedback = game.wordsFound === 0
+    ? 'No words this round — the board was there, the words were too.'
+    : `Time! ${game.wordsFound} words, best ${game.bestWord || '—'} for ${game.best} points.`;
   game.feedbackKind = 'good';
-  return { ok: true, points: scored.total, breakdown: scored };
 }
 
-/** Rearrange the rack for free; the letters stay the same. */
-export function shuffleRack(game) {
+/** One frame of clock: time runs down, the streak window closes. */
+export function tick(game, dt) {
   if (game.screen !== SCREEN_PLAYING) return;
-  game.rack = shuffleCopy(game.rng, game.rack);
-}
-
-/** Draw seven fresh letters for a small fee; the chain and combo survive. */
-export function redrawRack(game) {
-  if (game.screen !== SCREEN_PLAYING) return { ok: false };
-  game.score = Math.max(0, game.score - REDRAW_COST);
-  game.redraws += 1;
-  game.rack = drawPlayableRack(game);
-  game.current = '';
-  game.feedback = `Fresh rack (−${REDRAW_COST}). The chain still needs a word starting with ${game.requiredLetter}.`;
-  game.feedbackKind = 'info';
-  return { ok: true };
-}
-
-/**
- * Give up on the current starting letter: a new one is drawn, the combo
- * resets and the fee is charged. The rack stays — the new letter may already
- * be on it.
- */
-export function skipLetter(game) {
-  if (game.screen !== SCREEN_PLAYING) return { ok: false };
-  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  let next = letters[randomInt(game.rng, letters.length)];
-  while (next === game.requiredLetter) next = letters[randomInt(game.rng, letters.length)];
-  game.requiredLetter = next;
-  game.combo = 0;
-  game.score = Math.max(0, game.score - SKIP_COST);
-  game.skips += 1;
-  game.current = '';
-  if (findPlayableWords(game.requiredLetter, game.rack, WORDS).length === 0) {
-    // The new letter must be playable from this rack, or the skip strands
-    // the player: swap the rack for a playable one at no extra charge.
-    game.rack = drawPlayableRack(game);
+  game.elapsed += dt;
+  game.timeLeft -= dt;
+  if (game.streakTimer > 0) {
+    game.streakTimer -= dt;
+    if (game.streakTimer <= 0) {
+      game.streak = 1;
+      game.streakTimer = 0;
+    }
   }
-  game.feedback = `Skipped to ${next} (−${SKIP_COST}, combo reset). Find a word starting with ${next}!`;
-  game.feedbackKind = 'info';
-  return { ok: true };
-}
-
-/** Advance the clock; when it hits zero the round ends and the best is kept. */
-export function tick(game, dtSeconds) {
-  if (game.screen !== SCREEN_PLAYING) return;
-  game.timeLeft = Math.max(0, game.timeLeft - dtSeconds);
   if (game.timeLeft <= 0) endRound(game);
 }
 
-/** Close the round, record the best score, and show the end screen. */
-export function endRound(game) {
-  game.screen = SCREEN_OVER;
-  game.current = '';
-  if (game.score > game.best) {
-    game.best = game.score;
-    game.newBest = true;
-    saveBest(game.score);
+/** Add a played word's points, and level up when due. The streak is already
+ *  updated by the caller before scoring, so this only banks the result. */
+function bankWord(game, word, scored) {
+  game.score += scored.total;
+  game.wordsFound += 1;
+  game.trail.unshift({ word, points: scored.total, streak: scored.streak });
+  if (game.trail.length > 8) game.trail.length = 8;
+  if (scored.total > game.best) {
+    game.best = scored.total;
+    game.bestWord = word;
+  }
+  if (word.length > game.longestWord.length) game.longestWord = word;
+  game.lastScore = scored;
+  // Level-up: every LEVEL_EVERY_POINTS adds time and a level.
+  while (game.score >= game.levelAt) {
+    game.levelAt += LEVEL_EVERY_POINTS;
+    game.level += 1;
+    game.timeLeft += LEVEL_TIME_BONUS;
+    game.timeMax += LEVEL_TIME_BONUS;
+    game.feedback = `Level ${game.level}! +${LEVEL_TIME_BONUS} seconds on the clock.`;
+    game.feedbackKind = 'good';
   }
 }
 
-/** Words the game knows, for the screenshot autopilot. */
-export { WORDS };
+/** Grow (or reset) the streak for a word played right now. A word inside
+ *  the window raises the multiplier before it is scored; a slow word
+ *  starts a fresh streak at ×1. */
+function updateStreak(game) {
+  const now = game.elapsed;
+  if (game.lastPlayedAt !== null && now - game.lastPlayedAt <= STREAK_WINDOW_SECONDS) {
+    game.streak = Math.min(STREAK_MAX, game.streak + 1);
+  } else {
+    game.streak = 1;
+  }
+  game.lastPlayedAt = now;
+  game.streakTimer = STREAK_WINDOW_SECONDS;
+}
+
+/**
+ * After a cascade, make sure the board still offers a word. When it does
+ * not, reshuffle it for free and say so — a dead board is never the
+ * player's fault.
+ */
+function ensurePlayable(game) {
+  if (hasPlayableWord(game.grid, WORDS)) return;
+  game.grid = shuffleGrid(game.grid, game.rng);
+  if (!hasPlayableWord(game.grid, WORDS)) {
+    const fresh = makeGrid(game.seed + 1000 + game.cascades, WORDS);
+    game.grid = fresh.grid;
+    game.rng = fresh.rng;
+  }
+  game.feedback = 'No word on the board — reshuffled it for free.';
+  game.feedbackKind = '';
+}
+
+/** Play the traced path as a word. Returns true when it scored. */
+export function submitPath(game) {
+  if (game.screen !== SCREEN_PLAYING) return false;
+  const path = game.path;
+  game.path = [];
+  game.typed = '';
+  if (path.length === 0) return false;
+  const { word, checked, cells } = wordAndCheck(game.grid, path);
+  if (!checked.ok) {
+    game.feedback = checked.reason;
+    game.feedbackKind = 'bad';
+    return false;
+  }
+  updateStreak(game);
+  const scored = scoreWord(word, cells, game.streak);
+  game.grid = cascadeGrid(game.grid, path, game.rng);
+  game.cascades += 1;
+  game.hintPath = null;
+  bankWord(game, word, scored);
+  if (game.screen === SCREEN_PLAYING) {
+    game.feedback = `${word} — ${scored.total} points${scored.streak > 1 ? ` at ×${scored.streak} streak` : ''}${scored.goldCount > 0 ? `, ${scored.goldCount} gold tile${scored.goldCount > 1 ? 's' : ''} doubled` : ''}!`;
+    game.feedbackKind = 'good';
+    ensurePlayable(game);
+  }
+  return true;
+}
+
+/**
+ * Play a typed word: find an adjacent path spelling it on the board, then
+ * play that path. Returns true when it scored.
+ */
+export function submitTyped(game, raw) {
+  if (game.screen !== SCREEN_PLAYING) return false;
+  const word = raw.toUpperCase();
+  const checked = validateWord(word);
+  if (!checked.ok) {
+    game.feedback = checked.reason;
+    game.feedbackKind = 'bad';
+    game.typed = '';
+    return false;
+  }
+  const path = findPath(game.grid, word);
+  if (!path) {
+    game.feedback = `${word} is a word, but the board cannot trace it — try another.`;
+    game.feedbackKind = 'bad';
+    game.typed = '';
+    return false;
+  }
+  game.path = path;
+  return submitPath(game);
+}
+
+/** Show the longest playable word, for the hint price and cooldown. */
+export function useHint(game) {
+  if (game.screen !== SCREEN_PLAYING) return false;
+  if (game.elapsed - game.hintAt < HINT_COOLDOWN_SECONDS) {
+    game.feedback = 'Hint is recharging — a few seconds more.';
+    game.feedbackKind = 'bad';
+    return false;
+  }
+  if (game.score < HINT_COST) {
+    game.feedback = `A hint costs ${HINT_COST} points — play a word first.`;
+    game.feedbackKind = 'bad';
+    return false;
+  }
+  const found = findPlayableWord(game.grid, WORDS);
+  if (!found) {
+    game.feedback = 'No word to hint at — reshuffling instead.';
+    game.feedbackKind = '';
+    useShuffle(game, true);
+    return false;
+  }
+  game.score -= HINT_COST;
+  game.hintAt = game.elapsed;
+  game.hintPath = found.path;
+  game.feedback = `Hint: ${found.word} is on the board — trace it before it fades.`;
+  game.feedbackKind = 'good';
+  return true;
+}
+
+/** Reshuffle the board's letters, for the shuffle price. */
+export function useShuffle(game, free = false) {
+  if (game.screen !== SCREEN_PLAYING) return false;
+  if (!free) {
+    if (game.score < SHUFFLE_COST) {
+      game.feedback = `A shuffle costs ${SHUFFLE_COST} points — play a word first.`;
+      game.feedbackKind = 'bad';
+      return false;
+    }
+    game.score -= SHUFFLE_COST;
+  }
+  game.grid = shuffleGrid(game.grid, game.rng);
+  game.path = [];
+  game.typed = '';
+  game.hintPath = null;
+  if (!hasPlayableWord(game.grid, WORDS)) {
+    const fresh = makeGrid(game.seed + 2000 + game.cascades, WORDS);
+    game.grid = fresh.grid;
+    game.rng = fresh.rng;
+  }
+  game.feedback = free ? 'Board reshuffled.' : 'Board reshuffled — fresh letters, same gold.';
+  game.feedbackKind = '';
+  return true;
+}
+
+/** Clear the current trace and typed buffer without scoring. */
+export function clearTrace(game) {
+  game.path = [];
+  game.typed = '';
+}
+
+/** The word the current trace spells, or the typed buffer. */
+export function currentWord(game) {
+  if (game.typed) return game.typed.toUpperCase();
+  if (game.path.length === 0) return '';
+  return game.path.map(([r, c]) => game.grid[r][c].letter).join('');
+}
