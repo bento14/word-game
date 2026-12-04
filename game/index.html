@@ -3,93 +3,77 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Word Cascade — trace words, pop tiles, rain letters</title>
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="./style.css">
+<title>LAST-LETTER BRIDGE — Chain words, cross the canyon</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23b4552d'/%3E%3Ctext x='16' y='23' font-size='18' font-weight='bold' text-anchor='middle' fill='%23fff3dc'%3EB%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-<div id="app">
-  <header class="topbar">
-    <div class="brand">WORD<span>CASCADE</span></div>
-    <div class="top-stats">
-      <div class="stat"><span class="label">SCORE</span><span class="value" id="score">0</span></div>
-      <div class="stat"><span class="label">BEST</span><span class="value" id="best">0</span></div>
-      <div class="stat"><span class="label">WORDS</span><span class="value" id="wordCount">0</span></div>
-      <div class="stat"><span class="label">LEVEL</span><span class="value" id="level">1</span></div>
-      <div class="stat"><span class="label">STREAK</span><span class="value" id="streak">×1</span></div>
+<div id="dusk" aria-hidden="true">
+  <div class="sun"></div>
+  <div class="cloud c1"></div>
+  <div class="cloud c2"></div>
+  <div class="star s1"></div>
+  <div class="star s2"></div>
+  <div class="star s3"></div>
+</div>
+
+<header id="topbar">
+  <div class="brand">LAST-LETTER <span>BRIDGE</span></div>
+  <div class="stats">
+    <div class="stat"><label>SCORE</label><b id="score">0</b></div>
+    <div class="stat"><label>PLANKS</label><b id="planks">0 / 10</b></div>
+    <div class="stat"><label>BEST WORD</label><b id="best">—</b></div>
+    <div class="stat"><label>STREAK</label><b id="streak">×0</b></div>
+  </div>
+  <div class="timer-wrap"><div id="timerbar"></div><span id="timertext">3:00</span></div>
+</header>
+
+<main id="stage">
+  <!-- The canyon: two cliffs, a river below, planks appear between them -->
+  <div id="canyon">
+    <div id="cliff-left" class="cliff"><span class="cliff-label">START</span></div>
+    <div id="gap">
+      <div id="plankrow"></div>
+      <div id="walker" title="You">🧑‍🦯</div>
+      <div id="river"></div>
     </div>
-    <div class="timer-wrap">
-      <div class="timer-bar" id="timerBar"></div>
-      <div class="timer-text" id="timerText">90</div>
-    </div>
-  </header>
-
-  <main class="board">
-    <section class="grid-panel" aria-label="Letter grid">
-      <div class="grid-label">TRACE A WORD — neighbours touch, even diagonally</div>
-      <div class="grid" id="grid" aria-label="5 by 5 letter grid"></div>
-      <div class="streak-wrap" aria-label="Streak timer">
-        <div class="streak-bar" id="streakBar"></div>
-        <div class="streak-note">Play fast to keep the streak — it multiplies every word.</div>
-      </div>
-      <div class="trail" id="trail" aria-label="Words played"></div>
-    </section>
-
-    <section class="play-panel">
-      <div class="current-word" id="currentWord" aria-live="polite">—</div>
-      <div class="feedback" id="feedback">Trace letters to spell a word — or just type it.</div>
-      <div class="last-score" id="lastScore">Play a word to score.</div>
-      <div class="actions">
-        <button id="btnHint" type="button" title="Show the longest word on the board (−15 points)">Hint −15</button>
-        <button id="btnShuffle" type="button" title="Reshuffle the board's letters (−10 points)">Shuffle −10</button>
-        <button id="btnClear" type="button" title="Clear the trace (Esc)">Clear</button>
-        <button id="btnSubmit" type="button" class="primary" title="Play the traced or typed word (Enter)">Play word ⏎</button>
-      </div>
-      <div class="hint">Mouse: drag across tiles · Keyboard: type the word, Enter to play · H hint · S shuffle · Esc clear</div>
-    </section>
-
-    <aside class="howto" aria-label="How to play">
-      <h2>How to play</h2>
-      <ol>
-        <li><b>The twist:</b> trace a word across the grid — then its tiles <b>pop</b>, the letters above <b>fall</b>, and fresh letters <b>rain in</b>. Every word reshapes the board.</li>
-        <li>Words need <b>3+ letters</b> and must be in the word list. Neighbours touch, even diagonally; no tile twice.</li>
-        <li><b>Gold tiles pay double.</b> Long words pay more: 5+ letters +5, 7 letters +20.</li>
-        <li><b>Streak:</b> play words within 8 seconds of each other to multiply — up to ×5.</li>
-        <li><b>Level up</b> every 200 points for +10 seconds. <b>90 seconds</b> on the clock. How high can the cascade go?</li>
-      </ol>
-      <div class="points-key" id="pointsKey"></div>
-    </aside>
-  </main>
-
-  <div class="overlay" id="titleOverlay">
-    <div class="overlay-card">
-      <div class="logo">WORD<span>CASCADE</span></div>
-      <p class="tagline">Trace words. Pop tiles. Rain letters. Chain the cascade.</p>
-      <div class="rules">
-        <p><b>1.</b> Drag across touching letters to spell a word — or type it and the game finds the path.</p>
-        <p><b>2.</b> Played tiles pop: letters fall, fresh ones rain in, gold tiles pay double.</p>
-        <p><b>3.</b> Fast words build a streak multiplier (up to ×5); every 200 points levels you up for +10 seconds.</p>
-        <p><b>4.</b> 90 seconds. Stuck? A hint (−15) or a shuffle (−10) gets the board moving again.</p>
-      </div>
-      <button id="btnPlay" type="button" class="primary big">▶ &nbsp;Play — 90 seconds</button>
-      <p class="controls">Controls: drag tiles · type a word · Enter to play · H hint · S shuffle · Esc clear</p>
-      <p class="best-line" id="titleBest"></p>
-    </div>
+    <div id="cliff-right" class="cliff"><span class="cliff-label">GOAL ★</span></div>
   </div>
 
-  <div class="overlay hidden" id="endOverlay">
-    <div class="overlay-card">
-      <div class="logo small">WORD<span>CASCADE</span></div>
-      <h2 id="endTitle">Time! The letters settle.</h2>
-      <div class="final-score"><span id="finalScore">0</span><span class="final-label">points</span></div>
-      <div class="end-stats" id="endStats"></div>
-      <div class="end-words" id="endWords"></div>
-      <button id="btnAgain" type="button" class="primary big">↻ &nbsp;Play again</button>
-      <p class="controls">Tip: fast words feed the streak, long words feed the score — a 7-letter word at ×5 is where the big points live.</p>
+  <section id="playpanel">
+    <div id="prompt">First word: any word, 3 letters or more</div>
+    <div id="golden">🌟 Golden letter: <b id="goldenletter">—</b> <span>start a word with it for double points</span></div>
+    <div id="wordbox" aria-label="Current word"><span id="wordtext"></span><span class="caret"></span></div>
+    <div id="feedback" role="status">Type a word, press Enter — every word becomes a plank.</div>
+    <div id="keyboard"></div>
+    <div class="actions">
+      <button id="submitbtn" type="button">LAY PLANK ↵</button>
+      <button id="clearbtn" type="button">CLEAR</button>
+      <button id="howbtn" type="button">HOW TO PLAY</button>
+      <button id="againbtn" type="button" hidden>PLAY AGAIN</button>
     </div>
+    <div id="history"><h3>YOUR BRIDGE</h3><ol id="wordlist"></ol></div>
+  </section>
+</main>
+
+<!-- Start / how-to-play / end overlay -->
+<div id="overlay">
+  <div class="card">
+    <h1>LAST-LETTER <span>BRIDGE</span></h1>
+    <p class="tagline">Chain words. Lay planks. Cross the canyon.</p>
+    <h2>HOW TO PLAY</h2>
+    <ul>
+      <li><b>Spell a word</b> of 3 letters or more — every word you lay becomes a wooden plank.</li>
+      <li><b>The twist:</b> each next word must start with the <b>last letter</b> of the word before it. CAT → TIGER → RIVER → ROAD…</li>
+      <li><b>Build 10 planks</b> before the 3:00 timer runs out and your walker crosses the canyon.</li>
+      <li><b>Score:</b> 10 points per letter. Long words (6+) earn +30. Words with Q, Z, X or J earn +20. Start a word with the 🌟 golden letter and its points double. Three long words in a row adds a +25 streak bonus.</li>
+      <li><b>Controls:</b> type on your keyboard and press Enter, or tap the letters on screen. Backspace deletes a letter.</li>
+    </ul>
+    <button id="startbtn" type="button">START CROSSING →</button>
+    <p class="fine">A word must be in the game's word list, and no word can be used twice.</p>
   </div>
 </div>
-<p id="status" role="status" aria-live="polite"></p>
-<script type="module" src="./src/main.js"></script>
+
+<script type="module" src="./main.js"></script>
 </body>
 </html>
