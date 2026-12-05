@@ -1,80 +1,39 @@
-// The rules of Last-Letter Bridge, as pure functions: what makes a word count
+// The rules of Compound Chain, as pure functions: what makes a word count
 // and what it is worth. Nothing here touches the page, so the rules can be
-// tested on their own: a word is valid only when it is in the word list, long
-// enough, starts with the letter the chain asks for, and has not been used.
-import { WORDS } from "./dictionary.js";
+// tested on their own: a word is valid only when it is in the word list,
+// has not been used, and compounds with the current word on either side.
+import { LINKS, WORDS } from "./dictionary.js";
 
-export const PLANKS_TO_WIN = 10;
-export const MIN_WORD_LEN = 3;
-export const GAME_SECONDS = 180;
-export const RARE_LETTERS = new Set(["q", "z", "x", "j"]);
-export const LONG_WORD_LEN = 6;
-export const LONG_WORD_BONUS = 30;
-export const RARE_LETTER_BONUS = 20;
-export const STREAK_BONUS = 25;
+export const GAME_SECONDS = 150; // 2:30 on the clock
+export const LINKS_TO_WIN = 12; // forge 12 links to win
+export const MAX_LIVES = 3;
+export const MAX_HINTS = 3;
+export const HINT_COST = 25;
+export const LONG_WORD = 6; // a word this long or longer earns a bonus
+export const LONG_BONUS = 30;
+export const STREAK_BONUS = 25; // every 3rd good link in a row
 
-/** The letter the next word must start with, or null when any letter goes. */
-export function requiredLetter(lastWord) {
-  if (!lastWord) return null;
-  return lastWord[lastWord.length - 1];
+// The verdict on one typed word. Returns { ok, reason?, compound? }.
+// ok is false with a plain-language reason when the word cannot be laid.
+export function judgeWord(word, current, used) {
+  if (!word) return { ok: false, reason: "Type a word first." };
+  if (word.length < 3) return { ok: false, reason: `${word} is too short — words need 3 letters or more.` };
+  if (!WORDS.has(word)) return { ok: false, reason: `${word} is not in the word list.` };
+  if (used.has(word)) return { ok: false, reason: `${word} is already in your chain.` };
+  for (const link of LINKS.get(current) ?? []) {
+    if (link.other === word) return { ok: true, compound: link.compound };
+  }
+  return {
+    ok: false,
+    reason: `${word} is a real word, but it makes no compound with ${current}. Try a word that joins it — one that goes before or after it to make a real compound word.`,
+  };
 }
 
-/**
- * Why a word is refused, or null when it lays a plank. `used` is the set of
- * words already laid, `need` the letter it must start with (null = any).
- */
-export function refuseReason(word, used, need) {
-  const w = word.toLowerCase();
-  if (w.length < MIN_WORD_LEN) return `Too short — ${MIN_WORD_LEN} letters or more.`;
-  if (need && w[0] !== need) return `Must start with “${need.toUpperCase()}”.`;
-  if (used.has(w)) return `“${w.toUpperCase()}” is already on your bridge.`;
-  if (!WORDS.has(w)) return `“${w.toUpperCase()}” is not in the word list.`;
-  return null;
-}
-
-/** Letters worth a rare-letter bonus inside this word. */
-export function rareLettersIn(word) {
-  const found = [];
-  for (const ch of word.toLowerCase()) {
-    if (RARE_LETTERS.has(ch) && !found.includes(ch)) found.push(ch);
-  }
-  return found;
-}
-
-/**
- * Points for a word: 10 per letter, +30 for a long word, +20 when it carries
- * a rare letter, doubled when it starts with the golden letter, +25 when it
- * is the third long word in a row. Returns the total and a list of bonuses
- * earned, so the screen can say why the points landed.
- */
-export function scoreWord(word, goldenLetter, longStreak) {
-  const w = word.toLowerCase();
-  let points = w.length * 10;
-  const bonuses = [];
-  if (w.length >= LONG_WORD_LEN) {
-    points += LONG_WORD_BONUS;
-    bonuses.push(`long word +${LONG_WORD_BONUS}`);
-  }
-  const rare = rareLettersIn(w);
-  if (rare.length > 0) {
-    points += RARE_LETTER_BONUS;
-    bonuses.push(`rare letter ${rare.join(", ").toUpperCase()} +${RARE_LETTER_BONUS}`);
-  }
-  if (longStreak >= 3) {
-    points += STREAK_BONUS;
-    bonuses.push(`streak +${STREAK_BONUS}`);
-  }
-  let doubled = false;
-  if (goldenLetter && w[0] === goldenLetter) {
-    points *= 2;
-    doubled = true;
-    bonuses.push("golden letter ×2");
-  }
-  return { points, bonuses, doubled };
-}
-
-/** A golden letter is any letter that can start a word in the list. */
-export function pickGoldenLetter(random) {
-  const letters = "abcdefghijklmnopqrstuvwxyz";
-  return letters[Math.floor(random() * letters.length)];
+// Points for one good link: 10 per letter, +30 for a long word, +25 on
+// every 3rd good link in a row (the streak counts the link being laid).
+export function pointsFor(word, streakAfter) {
+  let points = word.length * 10;
+  if (word.length >= LONG_WORD) points += LONG_BONUS;
+  if (streakAfter > 0 && streakAfter % 3 === 0) points += STREAK_BONUS;
+  return points;
 }
