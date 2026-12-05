@@ -1,21 +1,156 @@
-// Word list for Last-Letter Bridge: 2,677 common English words, 3 to 7 letters.
-// Kept as a few long string lines on purpose: the game checks every typed word
-// against this set, and a word the player types that is not in here is refused
-// with "not in the word list" so the game stays fair and fast.
-export const WORDS = new Set(
-  [
-  "aaa abadejo abask abbes abegge abience ablach aboard aboulic abridge absoil abusion acadian acce accrued acerbly achaean achoke acini acnes acorus acrider acta actuose acystia adatom addita adelite adheres aditus admire adonis adrad adure adwesch aenean aerides aesture affects afft afric agallop agates agendas agialid aglow agoing agrapha agt ahet ahypnia ailed aiolis airlike ais ajoure aketon akwapim alani alatern albinic alcedo alder alemana alew alfur algomic aliency aliped alkali allan allis allurer almirah alnoite aloof alpieu alters alumian alvus amalgam amateur ambay ambsace amender amianth amigos amitie amnion amoroso amphide amtrak amydon anacid anamite anatira ancoly andira anenst angela anglic anhang animant anjan annalia annotto anoil anorexy anstoss anthem antigay antonio anvil anvils aoudad aped aphanes apical aplasia apogees apothem appete apple apres apus arabana arak arauna arca archgod arctics ardure arenose argema argued aridity arises armary armorer aroar arrach arrided arsenic artery arugula asak asceses aseethe ash ashier asiatic asks asphalt assails asshead assume astern astrion ataghan ateknia athold atman atoning atropin attern atule auctors augers auletes aurata aurorae auth auxotox avener avery avions avowe awapuhi awheft aworry axiom ayahuca azarole azorian azury babbly baboons bacchic backsaw baddock baffle baghdad bagworm bail bait bakerly balanta baleare ballad balls baltis bananas bandied bangkok bannack banyans barbeau bardane barfish barkary barnard barrage baru based basinet bassie batad bathes batsmen batwa",
-  "bavaroy bawty bazars beading beam beanbag beastly beavery becap beclaw bedad bedeman bedote beduins beefin beeswax beflag begats bego begut behoves bekko beld belike bellum belucki bemixes benches benign benthon beparse beray berimes bersim bescent beslash bespend bestial betake betoken bettors bewary bey bhakti bhunder bibbled bick bidi biflex biggy bikie bilify billows binate binned bionic bipeds bird biri birt bisque bito bivial blabby blames blashy blazers bleeped blewits blipped blocks blots blowzed bluffy blurter boatels bobfly bocks bodonid boggart bogyism bojo boletic bolt bombyx boned bonks boobery book bookies boons bootman borane borer boronic bosker bostal bothros boucl bouncer bouses bowered bown boxfish boyism braches brags braking brants bravas brave braye bread breams breird brevity bricks bridge bright brinish britany brocks broma bronzer brother brucia brumby brutes bubalis buckass budders budworm bugbane buhl bulbs bulla bultong bummler bundist bunkie buoyant burel burhead burleys burree bursula bushie busses butcha butting buys bygone byroad caapeba cabful cabret cachou caddies cadis caeomas cagers cain cajones calash calfs calkin calmato calvary camansi camels camp can canch cane canines canoed cantic cany canyon caphite capotes capsule caraho carbo cardium cargos cark carnage carolus carport carrys carvel cascado casheen cass caster cat catalpa catfoot catlins catvine caulome cautela cavidae cayapo cebian ceding celaeno celt centage centums cercis cermets cervus cesure chac chaft chakra chalone champy",
-  "chanson chappie charka charuk chattah chawn check cheesed chelp cherie chetif cheyney chicks chigger chilver chined chinwag chirt chiwere chocks chokra chook chorea chosing chrisms chuck chullo churchy chyak cicale ciliium cineol circs cissus citolas civiler claggy clangs clarkia claucht claxon cleaves clerics clients clinked clival clog cloot clots cloud cloying clunist cnemis coal coaled coation cobiron coccous cockpit codbank coding coeloma coffle cograil cohow coisns cold coll collum colosso coma combust comings commote compo conacre concrew confed congo conk consist contex conveys cookee cooncan cooty coping copsole coraled cordery coring cornel corona corrie cortins coscet cosmine costs cotonam cotyle coulis courap couthie covisit cowier cowslip coyotes craaled crafty crampit cranny crating crazes created creese cres crewel crim crinoid critic croft crooken cross crotal crowing crucis crumbs cruses cryptal cuartel cubists cudden cuidado culeus culpeo cumene cuneal cupid cupule curchy curine curragh curtain curving cussed cutify cuttoe cyanins cyclian cymar cynical cystin czars dacoit daedal daggly daimios daks damaged damners danae dance danger danta darbha darked darren dashes datedly daubs davens dawt dayside deadens dear debaser debosh decafid decem decken decoyer dedimus deepish defect deflow degas dehorts deisms delbert delimit delve demidog demove denmark denting depend deprint dereign dernly deserts desorbs desyl detours devaul devoid dewclaw dey dhikr dhutis diallyl diarch dibasic dicier didacts die dieting diglyph diktats dilutor dimoric",
-  "dinge dinky dionise diploes diptych dirity disbind disdein dishy disme dispulp dister dites dive divulge djelab dobbie docken dodgier dog doggo doigte doli dolours domini donees donors dooly door doping dorlach dorsum dossman dotters doudle dove dowitch doxa drabbed dragman drassid draying dream dregs driech drivel dronage droshky drowsed drumly dryer duala ducat ducts duelli duggler dulcite dumber dunamis dunkers duolog duppy durians dusio dutcher dwelt dyewood dzeren eagle eardrum earring earth easting eblis ecdemic echoism ecphory eddaic edging edna eel eelpot effie egards egises eidola ejectee elains elberta electre elf elite elm elrage eluvia embacle ember embliss embrica emeras emicant emong empiric emraud enalite encauma encomia endemic endow enent enfoul englue enheart enleaf ennuye enrage enscene enstool enters entrant envier enzooty epacrid ephebos epidemy epinine epodic equal eraser erg erinnic eroses erth escalin escuage espadon essays esteem estrual etching ethize etrenne euchred eumenid eurobin evading event evince ewers exaudi excreta exflect exitial exordia explida exship extract eydent eyers ezekiel facete factrix fado fagins faire falange falls famine fanger fantail farcer farina farrow fashion fatiha faucals faute fax fearer feceris feeding feigner fellic feminal fennecs fere fermila ferrous festa fetor fevered fiard fibulae fidding fiefdom fifths fike filiate filmic finary fingery finner fire firelit firstly fish fissile fitted fixings flaccid flaking flame flanks flathat flavous fleche fleme flexive flings flneur",
-  "floods florist flouted fluffed fluoran fluxes flyswat foci fogdog fohns fole follows font footie forams forcite foreleg forge forged forlana formly forsung forwrap fougade fourth foxfeet fracas framea fraps frazing freesp frere friars frighty friskin frizzle fronter frown frush fuck fueller fuhrers fullfil fume fun funduck funking furied furores fusel fustin fuzz gabbled gadders gae gagging gaiting galeass galium gallous gamash game gamelan gamori gangman gaol garawi gargety garotte gasbags gaspy gating gauily gausses gawkily gazebos geatas geerah gelated gemeled genae genic genteel geogen geranic germin gestapo geum ghazi ghrush gibe gienah giglot giliak gimlet ginkgo gipsy girns git gjetost glaiks glary gleams glegly glimmer globin glor gloving glow gluiest glycans gnashed gnostic go goaty gobonee godsend goglet gold goldtit gomavel goneril goobers goolah gor gorgon gosmore gotta goury gownlet graced graham grana grant grape grasp gravel grazing greened gremial grice grill grinned grisard groaned groose grotzen growers gruelly grun gteau guans guayabo guepard guha guillem guld gulpers gump gunnage gunzian gurrah gustier guttier gweduck gynecol gyri habeas hackeem hade haet hagdons hague hair hak haler hallali haloing hamals hammal hammer hand hangle hanting happy haptens hardpan harle harper hartin hasping hatched hattie haupia having hawses hayward hdwe heaper heaume hectar heedful hegumen heists helio helm hemapod hempie henpen her herdmen hern hersall hetero hewt hexone hibunci hidlins higuero hill",
-  "hilloed hiney hippa hires hist hler hobbil hockle hog hogo hoke holi hollos homelyn honchos honors hoofy hooper hop hope horace hornful horstes hostly hotting house housty howffs hsien huckles hugest hulkily humbled hummeri hund hura hurried huskier hutuktu hybla hydrome hylism hyped hyppish iapyges icarus ichulle idaean ideta idol ifecks ignoble ikon ilks illupi imarets imbrown immerit impairs impend implume impure inaxon incarve incivic incubee indents individ indulin infamed infimum infuser ingraft inhoop ink inkbush inlaces inne inpours insert inspect insuree intil intreat inurned invoice iodate ioniser ipomea irenic iritis iron irrisor iscose isleted isogone isopyre isthmic itel itza ixiama jabble jackeen jadded jaghire jakarta jambiya janet japheth jarlite jaspoid javahai jayhawk jear jehad jemidar jerked jessed jettied jezails jibstay jill jingal jinxing joachim jockos johanna jokiest joni joshi jouks jowlier joy jubardy judge juggins juked jumbler junebud jupiter jussel juturna kabobs kafiz kainits kaleege kalwar kamsins kannume kapoks kari karwar kathryn kayaks kebby keel kefir kell kemelin kenneth keratol kernos ketenes kevels key kha kharif khitan kibbled kidders kiho killig kimbang kineses king kino kipping kirve kitabi kitties klaxons klucker knarred knevel knocked knowing koasati kohens kokowai kompeni koorg korea kossean kowtows kreis krooni kudzus kumara kurmi kuwait kyanol kytes lablab lacers lactant laddies ladyish laglast laine lake lakier lambadi lamest lamper lancer langite lanners lapfuls laputa larges",
-  "larnyx lashins latah lather latrate laughee lauwine lawgive laxity lazarly leaden leaf leakers learnt leben ledges leese legator legmen leith lemurs lenny leonist leprosy lessees letten leung levins ley libated librid lictors liens liftoff light ligroin lile limbi limits limpin lindera lingas linkage lintels lipic liqueur list lithias liturgy livyers loads lobal lobster lochy lock locule loft loggish logwood lollop longes loofs loopist lophura lorelei loses lottery loungy louvred lowdah lowwood luc lucius luck ludo lui lumbar lunaria lungy lupinus lurks lustrum lutrine lyceum lymnaea lyrism mab maceman macoma maddens madrier maftir magma mahaleb mahu mailing maists makeup malapi malices mallus malts mammate manacus mandapa manful manhunt manius mannite manter manures mapuche marcan margays marist marline marree martext masai mashru masser matador matilda matta maucaco maut maxima mayfowl maze mdnt meanies meccan mediant medoc megabar meikles melch melling member mending mensing merbaby meridie meropia mesh mesquit meta methide metreza mewler miae mice microns midis miffing mikra miledh mille milsie miminae minces minhag minks minuses miranha mirs miscrop misfits mislear misput misstay misture mitiest mixer mmmm mobcap mockup modius mogos moil moksha molimen molts monach monera monimia monoski moocha moon mooneye moory moplah morays morgana moro morsal moschus mostra motleys mought mourne movably moxie mster muckna muddies muff muggurs mulches mulleys mummies mungey mura muring murrha muscone music musico musmon musty",
-  "mutist muzz myel myoma myricyl myth nabis naegait nagster nainsel naleds nandine napaea narciss narthex nastic natrium nauseam navew neakes nebrodi needed neg neiper neolith nepotic nervine net neuk nevell newshen nibbana nick nidget nigel night nigrify nimbly niobate nishada nitrile nizams nocake nodi noggs nomads nonbank nongod nonsuit noop nork nosher notched notus novelle nowts nubbins nudely nullah numine nunting nutgall nybble oakboy oary obduce obiism obloquy obtent ocean oceanog ocneria octets oculist odeons odyle ofays offset oglala oho oillet oker oldness olfacty olona omelie ona onement onmarch onyxis oolites oorial opaion opercle opines optical oraler orbed orcine oreilet orgeats orison orogen orselle osage osiride osperm ostitis othmany otterer ouph outage outbred outeats outfort outhymn outlimb outplay outrive outsigh outtop outword ovarium overcut overlet overuse ovolo owlets oxan oxherd oxters ozias paccha pacolet padlike pagador pahlavi paintry palabra paleal pall palmier paltry panamas paned panicle panoche panung papelon papreg paraiba pard parers paris parlour parrah partake paruria pask paste patagia paters path patria patu paused paviser pawns payor peage peart peccavi pectize pedicab peelman peeving peined pelecan pelmata pen penally pengun penny pentzia pepped perch perfume perking peroxid perten pesewa petcock petrols pewit phageda phasis phialai phloeum phone phoss pht phytoid pias picea pickup piculs pierage piffled pigman pikes pileup pillows pimelic pincase pinging pinkies pinon piny pipers piqu",
-  "pirogen piskun pitbird pitomie pivoter placets plainly plank planked plasms platt play pleader plenish plica ploesti plowboy plumate plumy plutus pochay poddy poebird poi poitrel polary polis polls polys pommels ponchos pontage poohing poother poppean porella porogam portion posies posthoc poteens potong potwork poundal powered prad pranker praxean precant predict prehaps premold pres prestly prevoid prices primacy princod prisms proa proctal progs pronaos propio prosapy proteic prover prudery psalis psocids pterin pubis puddly puffwig pukeka pulish pulques pummel puneca punkin puny puranas purin purre purview putain puttie pyelic pyoid pyrolas pyxes qto quagga qualm quartet quauk queen queerer queried quibble quilkin quinnet quipper quitted quorum rabbet racer racks radidii raffle raggery rahdari rain raioid rakeoff ramaism ramify ramping ranched ranere rankles rape raploch rareyfy rasp ratbag ratitae ratty raver rayah razzly readorn reamass reast rebar rebills rebote rebusy receipt recking recombs recto redated redealt redlegs redroop reearns reeler reeves refight reflood refuels regauge regiven regret rehedge reim rejoin relast relick reloads remarch remiped remue renigs rents repaste repitch reposed repunch rerises rescore reset resides reslot respoke restock retable retems retip retrial retype rever revises rewards rewords rhabdos rhemist rho rhyming ribbons richard ridably rie rifts rigors rimas rinded riot rippet riskers ritsu river rivets road roam roberto rock rockets rodlet rohob rollers romaunt rondels rooftop roosa rope ropery rosalyn rosiest",
-  "rotas rottock roughly roused rowan roxie rubato rubific rudder ruers rugosa rumbas rumour runkle rupees rusk rusts ryder sabanut sabora sachems sacs sadness saga sagoin sail saiyid salade salines salomon saltery salving sambuca sammer sanai sand sandip sangley santar sapium sar saree sarpler sasine satient satury saum savages savours sawney sayings scala scalp scanter scarfy scathes scenes schepel schnitz schwas sclat scoley scoping scoter scowing scratch screw scrived scruffy scufter scuppit scyphae sea seah seaport seaway sechium seculum seduct seelful seg seiner sejero selfs seme semiorb senate seniory sensory sepiola septuor seraphs serfs serious serrula servus setbolt settler sewans sext sgd shadowy shaiva shalom shane shard sharra shawing sheaved sheety shelver sherpas shicker shilfa shingle ship shirked shiver shod shonde shops shough shoyu shrill shrubs shune shyish sibyl sickled sidi siesta sighten signon silas silkman silva silver simian simplum sindoc sinite sinuose sippy sirop sissone siting siwens sizing skates skegger skepful skiddoo skim skirled skiwies skunk skys slaker slasher slaving sleeker sleyed slim slipt slog slorp slowrie slum sluts smart smeller smiling smoke smouser snack snappe snawle snell snigged snobber snooze snow snowier snur soared society sodium sog sokotri soldo solion solvend somne songle soogee sooths sorage sorehon sorrels sot soudan souped soutenu sowers spaced spain spanked sparoid spatial spays sped spelter spewers spicery spigot spinate spiran spitbox spleens spode",
-  "spoofed sporter spratty sprint spryer spunked sputum squared squet squiz stacc stagese staking stamped stannum star starlit statary stavers stearic steel steeved stems sterad stethal stichid stigmas stinko stirs stoep stomal stone stook stopway storm stoup str straps streep strict striver stroud stu stuff stunted stutter stymies subahs subdit subherd subnex subside subzone sucket sudoral suf suguaro sukkoth sulker sumach sumoist sun sundews sunniah supa supremo surest surlily susan suttee swabbed swaler swaraj swati sweepup swidge swift swingy swither swoosh sychee sylphy synaxes synop syrphus tabard tables tacca tacoma taffia tagtail tailed taipo takhaar talcum talking talons tamaroa tammar tanager tangler tankie tansey tapasvi tapit tarage tarfa tarocco tars taruma tasses tatou taunted tavell tawpies taxitic tche team teaser techier tee teeters teian telegn teller temne tenably teneral tensas tentor tepid terete ternate terrier testa tetard tettix textman thammuz thawing theemim thenars therian thewy thighed thirdly tholing thoro thraw thripid throwst thulr thuya thyrsi tichel tiddly tiepins tiger tighten tilaka tilt timeful tincals tinges tinnily tipful tiptilt tirret tithe tittie tmema tobine toe togata toise toled toluid tomcat tonal tonies tooart tootle tophet topples torchy toroid torsive torvity tosy tottum touraco touters towie toxamin toymen tracey traheen trammer trapa trawled tree treeing trendle tri tribrac triduum trigram trinary trios triquet triunal trochil trollop troper troughy truancy truism trustee tsadi tsures",
-  "tubby tucano tufted tukra tumble tumults tunicae tupaiid turble turgy turnel tursio tusks tutler tuyer twat twere twiner twit tye tyned typika tythes ubii ugarono ukes ulmate ululate umbrere umpires unalist unaxled unbent unbosom unbuxom unchid unclose uncow uncuth undig undub unended unfeted unfolds ungamy ungood ungyve unheavy unhooks uniface unit unkend unlash unlined unlust unmeth unnaked unoped unpeace unplump unraspy unriper unrufe unscrew unsheaf unslain unsolve unstain unswear unthaw untown untwist unvoted unwhite unworld upaya upbuild upcut upfling uphasp upleaps uppiled uproad upslant upsup uptrend upyard uranus ure urger urnism urson usaunce uspoken utch utterly uzbak vacuua vaguio valence vallate valve vang vapoury various vast vaumure vecture vegas velaria velures veneris venosal veranda verged vernal versos vesicae vesuvin vexing vibrate victors vielle vijay vills vines violand virelai virosis viseman visuals vitta vivos vocoder voiders volga volva votary vows vulg wabbled waddie waeg wagati wagoner wailing waivod walach walk wallets wambles wanga wannest wapper warely warming warree warwolf washy watap water wauchle waves waxings waywode weared webfed weds weensy weezle wekau welshed wennier wessand wey whangam whatre wheeps whered whicker whilter whips whisson whizz whopper whup wickyup wied wiggism wildish willows wincey wind windy wink wint wiring wisket witches witlet wiz wocas woleai womby wontons woofer woops word worked worries woubit wracker wraxled wriggly wrixle wulk wuther wyver xeriff xref",
-  "xylon yachan yahveh yalla yanker yar yarrows yautias yazoo yecch yellowy yephede yeti yike yob yogin yolked youden yowes yucked yuncan zach zamarra zanze zax zecchin zenanas zesting zihar zincs zipa zizith zoilean zonites zoology zosma zygenid"
-  ].join(" ").split(" "),
-);
+// The word list for Compound Chain: real compound words, as ordered pairs.
+// Each line "A B" means A + B is a real compound word (SUNFLOWER, BEDROOM).
+// A word may be played after the current word (SUN + FLOWER) or before it
+// (MOON + LIGHT, when LIGHT is the current word) — either side counts, and
+// the compound the pair makes is shown on the link it forges.
+const PAIR_LINES = `
+SUN FLOWER SUN SET SUN RISE SUN LIGHT SUN BEAM SUN BURN SUN DAY SUN GLASS SUN SHINE
+FLOWER BED FLOWER POT
+BED ROOM BED TIME
+ROOM MATE
+FIRE FLY FIRE WORK FIRE PLACE FIRE MAN FIRE BALL FIRE HOUSE FIRE WOOD
+WORK SHOP WORK OUT WORK DAY WORK LOAD WORK BOOK
+SHOP KEEPER
+BOOK WORM BOOK CASE BOOK MARK BOOK SHOP BOOK STORE
+MARK DOWN
+DOWN FALL DOWN STAIRS DOWN TOWN DOWN POUR
+FALL OUT
+STORE ROOM
+WATER FALL WATER MELON WATER PROOF WATER WAY WATER COLOR
+WAY SIDE WAY OUT
+COLOR BLIND
+SIDE WALK SIDE LINE SIDE KICK SIDE STEP
+RAIN BOW RAIN DROP RAIN COAT RAIN STORM RAIN FALL
+BOW TIE
+DROP OUT
+STORM CLOUD
+STAR LIGHT STAR FISH STAR DUST
+FISH BOWL FISH HOOK FISH NET FISH TANK
+NET WORK
+LIGHT HOUSE LIGHT NING LIGHT WEIGHT LIGHT BULB
+HOUSE BOAT HOUSE HOLD HOUSE WORK
+MOON LIGHT MOON SHINE MOON BEAM MOON STONE
+STONE WALL
+SEA SHORE SEA SIDE SEA FOOD SEA SHELL SEA GULL SEA PORT SEA WEED SEA HORSE
+SHORE LINE
+SHELL FISH
+HORSE SHOE HORSE POWER HORSE PLAY HORSE BACK HORSE MAN
+SHOE LACE SHOE BOX
+POWER HOUSE POWER LINE POWER PLANT POWER BOAT
+BACK PACK BACK BONE BACK YARD BACK DOOR BACK STAGE BACK FIRE
+YARD STICK
+DOOR BELL DOOR STEP DOOR MAT DOOR WAY
+SNOW FALL SNOW FLAKE SNOW MAN SNOW BALL SNOW STORM SNOW BOARD SNOW SHOE
+MAN POWER MAN KIND
+BALL ROOM BALL GAME BALL PARK
+PARK WAY
+BOARD WALK BOARD GAME
+AIR PORT AIR PLANE AIR LINE
+KEY BOARD KEY HOLE KEY CHAIN KEY WORD KEY STONE
+CUP CAKE CUP BOARD
+CAKE WALK
+TEA CUP TEA POT TEA SPOON TEA TIME TEA BAG
+BUTTER FLY BUTTER CUP
+GRASS HOPPER
+FOOT BALL FOOT PRINT FOOT STEP FOOT NOTE FOOT PATH
+NOTE BOOK NOTE PAD
+PATH WAY
+HAND BOOK HAND CUFF HAND SHAKE HAND BAG HAND MADE HAND OUT
+TOOTH BRUSH TOOTH PASTE
+HAIR CUT HAIR BRUSH HAIR LINE
+EYE BALL EYE BROW EYE GLASS EYE LASH EYE SIGHT
+EAR RING EAR DRUM
+DRUM STICK
+GOLD FISH GOLD SMITH GOLD MINE
+BLACK BOARD BLACK BERRY BLACK BIRD BLACK SMITH BLACK OUT
+BIRD HOUSE BIRD CAGE
+WHITE OUT
+GREEN HOUSE
+HEAD LINE HEAD PHONE HEAD ACHE
+PHONE BOOK PHONE CALL
+BIRTH DAY BIRTH PLACE
+DAY DREAM DAY LIGHT DAY BREAK DAY TIME
+DREAM CATCHER
+BREAK FAST BREAK DOWN
+WEEK END WEEK DAY
+HOME WORK HOME MADE HOME SICK HOME TOWN HOME LAND
+LAND SCAPE LAND MARK LAND LORD LAND SLIDE
+LIFE TIME LIFE BOAT LIFE GUARD LIFE STYLE LIFE LINE
+LOVE BIRD
+SEAT BELT
+COW BOY COW GIRL COW BELL
+BOY FRIEND
+GIRL FRIEND
+FRIEND SHIP
+SHIP WRECK SHIP YARD
+POP CORN
+CORN FIELD CORN FLAKE
+SAND BOX SAND WICH SAND STORM SAND PAPER SAND CASTLE
+PAPER BACK PAPER WORK PAPER CUT PAPER CLIP
+CHECK POINT CHECK OUT CHECK BOOK
+MUSH ROOM
+SKY SCRAPER SKY LIGHT SKY LINE
+WIND MILL WIND SHIELD
+TREE HOUSE TREE TOP
+PAN CAKE
+EGG PLANT EGG SHELL
+JELLY FISH JELLY BEAN
+BEAN BAG
+ICE CREAM ICE BERG ICE BOX ICE SKATE
+SKATE BOARD
+HONEY MOON HONEY COMB HONEY BEE
+BEE HIVE
+DRAGON FLY
+LADY BUG
+CAT FISH
+DOG HOUSE
+BUS STOP
+STOP WATCH
+WATCH DOG
+MOUSE TRAP
+TRAP DOOR
+OVER COAT OVER HEAD OVER TIME OVER BOARD
+UNDER WEAR UNDER GROUND UNDER DOG
+CROSS BOW CROSS ROAD CROSS WORD CROSS FIRE
+`.trim();
+
+// Every ordered pair, as [first, second]: first + second is the compound.
+export const PAIRS = PAIR_LINES.split("\n").flatMap((line) => {
+  const words = line.trim().split(/\s+/);
+  const out = [];
+  for (let i = 0; i + 1 < words.length; i += 2) out.push([words[i], words[i + 1]]);
+  return out;
+});
+
+// Every word the game knows, in either half of a pair.
+export const WORDS = new Set(PAIRS.flat());
+
+// LINKS maps a word to every partner it compounds with, with the compound
+// the pair makes and which side this word sits on.
+export const LINKS = new Map();
+for (const [a, b] of PAIRS) {
+  if (!LINKS.has(a)) LINKS.set(a, []);
+  if (!LINKS.has(b)) LINKS.set(b, []);
+  LINKS.get(a).push({ other: b, compound: a + b, after: true });
+  LINKS.get(b).push({ other: a, compound: a + b, after: false });
+}
+
+// Words with many links make good starts: a chain can run a long way from them.
+export const STARTERS = [...LINKS.entries()]
+  .filter(([, links]) => links.length >= 4)
+  .map(([word]) => word)
+  .sort();
+
+// Unused words that compound with `word`, best first (most links of their own,
+// so the chain keeps running). Each is { word, compound }.
+export function linksFrom(word, used) {
+  const seen = new Set();
+  const out = [];
+  for (const link of LINKS.get(word) ?? []) {
+    if (used.has(link.other) || seen.has(link.other)) continue;
+    seen.add(link.other);
+    out.push({ word: link.other, compound: link.compound });
+  }
+  out.sort((x, y) => (LINKS.get(y.word)?.length ?? 0) - (LINKS.get(x.word)?.length ?? 0));
+  return out;
+}
