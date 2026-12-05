@@ -1,87 +1,105 @@
-// The state of one crossing: the words laid, the score, the clock, the
-// golden letter and the streak. State never touches the page; render.js
-// reads it and draws it, and main.js drives it.
-import {
-  GAME_SECONDS,
-  PLANKS_TO_WIN,
-  pickGoldenLetter,
-  refuseReason,
-  requiredLetter,
-  scoreWord,
-} from "./rules.js";
+// The state of one chain: the words laid, the compounds forged, the score,
+// the clock, the lives and the streak. State never touches the page;
+// render.js reads it and draws it, and main.js drives it.
+import { LINKS, STARTERS, linksFrom } from "./dictionary.js";
+import { GAME_SECONDS, HINT_COST, LINKS_TO_WIN, MAX_HINTS, MAX_LIVES, judgeWord, pointsFor } from "./rules.js";
 
-export function newState() {
+export function newGame(randomStart) {
+  const start = randomStart ?? STARTERS[Math.floor(Math.random() * STARTERS.length)];
   return {
     phase: "ready", // ready | playing | won | lost
-    words: [], // { word, points, bonuses, golden } in the order laid
-    used: new Set(),
-    current: "",
+    start,
+    current: start,
+    chain: [{ word: start, compound: null }], // the first link, laid for free
+    forged: [], // { word, compound } in play order
+    used: new Set([start]),
+    typed: "",
     score: 0,
-    bestWord: null, // { word, points }
+    streak: 0,
+    best: null, // the longest word played
+    lives: MAX_LIVES,
+    hintsLeft: MAX_HINTS,
     secondsLeft: GAME_SECONDS,
-    goldenLetter: pickGoldenLetter(Math.random),
-    longStreak: 0, // consecutive long words, for the streak bonus
-    lastGoldenAt: 0, // planks laid when the golden letter last changed
+    endReason: "",
   };
 }
 
-/** The letter the next word must start with, or null when any letter goes. */
-export function needLetter(state) {
-  const last = state.words.length > 0 ? state.words[state.words.length - 1].word : null;
-  return requiredLetter(last);
+// The last link a good word would forge, or null. Pure: reads only state.
+export function lastCompound(state) {
+  const last = state.forged[state.forged.length - 1];
+  return last ? last.compound : null;
 }
 
-/**
- * Try to lay the typed word as the next plank. Returns { ok, message } and
- * updates the state: score, planks, streak, golden letter, best word.
- */
-export function layWord(state, rawWord) {
-  const word = rawWord.trim().toLowerCase();
-  const need = needLetter(state);
-  const reason = refuseReason(word, state.used, need);
-  if (reason) return { ok: false, message: reason };
-
-  const isLong = word.length >= 6;
-  const nextStreak = isLong ? state.longStreak + 1 : 0;
-  const scored = scoreWord(word, state.goldenLetter, nextStreak);
-  state.words.push({ word, points: scored.points, bonuses: scored.bonuses, golden: scored.doubled });
-  state.used.add(word);
-  state.score += scored.points;
-  state.longStreak = nextStreak;
-  if (!state.bestWord || scored.points > state.bestWord.points) {
-    state.bestWord = { word, points: scored.points };
+// Lay a word: on success the chain grows and the score rises; on failure a
+// life is lost. Returns { ok, points?, reason?, compound? }.
+export function playWord(state, raw) {
+  const word = raw.trim().toUpperCase();
+  const verdict = judgeWord(word, state.current, state.used);
+  if (!verdict.ok) {
+    state.lives -= 1;
+    state.streak = 0;
+    state.typed = ""; // the refused word leaves the box, so the next try starts clean
+    if (state.lives <= 0) {
+      state.phase = "lost";
+      state.endReason = `Out of lives — ${word} broke the chain.`;
+    }
+    return { ok: false, reason: verdict.reason };
   }
-  // A golden word earns a fresh golden letter for the next word.
-  if (scored.doubled) state.goldenLetter = pickGoldenLetter(Math.random);
-  state.lastGoldenAt = state.words.length;
-  if (state.words.length >= PLANKS_TO_WIN) state.phase = "won";
-  const bonusText = scored.bonuses.length > 0 ? ` (${scored.bonuses.join(", ")})` : "";
-  return {
-    ok: true,
-    message: `“${word.toUpperCase()}” laid a plank! +${scored.points} points${bonusText}`,
-  };
+  state.streak += 1;
+  const points = pointsFor(word, state.streak);
+  state.score += points;
+  if (!state.best || word.length > state.best.length) state.best = word;
+  state.forged.push({ word, compound: verdict.compound });
+  state.chain.push({ word, compound: verdict.compound });
+  state.used.add(word);
+  state.current = word;
+  state.typed = "";
+  if (state.forged.length >= LINKS_TO_WIN) {
+    state.phase = "won";
+    state.endReason = `Twelve links forged with ${state.secondsLeft}s to spare.`;
+  } else if (linksFrom(state.current, state.used).length === 0) {
+    // The chain ran dry: no unused word compounds with the last link.
+    // Lay a fresh start word for free, so the game never dead-ends.
+    const fresh = STARTERS.find((w) => !state.used.has(w) && linksFrom(w, state.used).length > 0);
+    if (fresh) {
+      state.chain.push({ word: fresh, compound: null, fresh: true });
+      state.used.add(fresh);
+      state.current = fresh;
+      state.streak = 0;
+      return { ok: true, points, compound: verdict.compound, fresh };
+    }
+  }
+  return { ok: true, points, compound: verdict.compound };
 }
 
-/** One second of clock. Returns true when the time just ran out. */
+// One hint: the best unused word that compounds with the current word.
+// Costs points, and only while hints remain and the game is running.
+export function takeHint(state) {
+  if (state.phase !== "playing") return null;
+  if (state.hintsLeft <= 0) return { ok: false, reason: "No hints left — the forge is empty." };
+  const options = linksFrom(state.current, state.used);
+  if (options.length === 0) return { ok: false, reason: "No word compounds with this one — play on, a fresh link will be laid." };
+  state.hintsLeft -= 1;
+  state.score = Math.max(0, state.score - HINT_COST);
+  return { ok: true, ...options[0] };
+}
+
 export function tick(state) {
-  if (state.phase !== "playing") return false;
+  if (state.phase !== "playing") return;
   state.secondsLeft -= 1;
   if (state.secondsLeft <= 0) {
     state.secondsLeft = 0;
     state.phase = "lost";
-    return true;
+    state.endReason = "Time ran out — the forge went cold.";
   }
-  return false;
 }
 
-/** Time left as m:ss for the timer text. */
-export function clockText(state) {
-  const m = Math.floor(state.secondsLeft / 60);
-  const s = state.secondsLeft % 60;
-  return `${m}:${String(s).padStart(2, "0")}`;
+export function clockText(seconds) {
+  const m = Math.floor(seconds / 60);
+  const s = String(seconds % 60).padStart(2, "0");
+  return `${m}:${s}`;
 }
 
-/** Time bonus on a win: 5 points per second still on the clock. */
-export function timeBonus(state) {
-  return state.phase === "won" ? state.secondsLeft * 5 : 0;
+export function linksLeft(state) {
+  return Math.max(0, LINKS_TO_WIN - state.forged.length);
 }
