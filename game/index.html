@@ -3,74 +3,66 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LAST-LETTER BRIDGE — Chain words, cross the canyon</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23b4552d'/%3E%3Ctext x='16' y='23' font-size='18' font-weight='bold' text-anchor='middle' fill='%23fff3dc'%3EB%3C/text%3E%3C/svg%3E">
+<title>COMPOUND CHAIN — Link words. Forge compounds.</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23f2a33c'/%3E%3Ctext x='16' y='23' font-size='18' font-weight='bold' text-anchor='middle' fill='%23201a12'%3E%E2%88%9E%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-<div id="dusk" aria-hidden="true">
-  <div class="sun"></div>
-  <div class="cloud c1"></div>
-  <div class="cloud c2"></div>
-  <div class="star s1"></div>
-  <div class="star s2"></div>
-  <div class="star s3"></div>
-</div>
+<div id="glow" aria-hidden="true"></div>
 
 <header id="topbar">
-  <div class="brand">LAST-LETTER <span>BRIDGE</span></div>
+  <div class="brand">COMPOUND <span>CHAIN</span></div>
   <div class="stats">
     <div class="stat"><label>SCORE</label><b id="score">0</b></div>
-    <div class="stat"><label>PLANKS</label><b id="planks">0 / 10</b></div>
-    <div class="stat"><label>BEST WORD</label><b id="best">—</b></div>
+    <div class="stat"><label>LINKS</label><b id="links">0 / 12</b></div>
+    <div class="stat"><label>BEST LINK</label><b id="best">—</b></div>
     <div class="stat"><label>STREAK</label><b id="streak">×0</b></div>
+    <div class="stat"><label>LIVES</label><b id="lives">♥♥♥</b></div>
   </div>
-  <div class="timer-wrap"><div id="timerbar"></div><span id="timertext">3:00</span></div>
+  <div class="timer-wrap"><div id="timerbar"></div><span id="timertext">2:30</span></div>
 </header>
 
 <main id="stage">
-  <!-- The canyon: two cliffs, a river below, planks appear between them -->
-  <div id="canyon">
-    <div id="cliff-left" class="cliff"><span class="cliff-label">START</span></div>
-    <div id="gap">
-      <div id="plankrow"></div>
-      <div id="walker" title="You">🧑‍🦯</div>
-      <div id="river"></div>
-    </div>
-    <div id="cliff-right" class="cliff"><span class="cliff-label">GOAL ★</span></div>
-  </div>
+  <!-- The chain: each played word is a link, joined by the compound it made -->
+  <section id="chainpanel" aria-label="Your chain">
+    <h2>YOUR CHAIN</h2>
+    <div id="chain"></div>
+    <p id="chainhint">Play a word that joins the last link into a real compound word.</p>
+  </section>
 
   <section id="playpanel">
-    <div id="prompt">First word: any word, 3 letters or more</div>
-    <div id="golden">🌟 Golden letter: <b id="goldenletter">—</b> <span>start a word with it for double points</span></div>
-    <div id="wordbox" aria-label="Current word"><span id="wordtext"></span><span class="caret"></span></div>
-    <div id="feedback" role="status">Type a word, press Enter — every word becomes a plank.</div>
+    <div id="prompt">First link: <b id="startword">—</b> is already on the table.</div>
+    <div id="currentword" aria-label="Current word"><span id="currenttext">—</span></div>
+    <div id="compound" aria-label="Compound formed">Type a word that compounds with it.</div>
+    <div id="wordbox" aria-label="Your word"><span id="wordtext"></span><span class="caret"></span></div>
+    <div id="feedback" role="status">Every word you play must make a real compound word with the last one.</div>
     <div id="keyboard"></div>
     <div class="actions">
-      <button id="submitbtn" type="button">LAY PLANK ↵</button>
+      <button id="submitbtn" type="button">FORGE LINK ↵</button>
       <button id="clearbtn" type="button">CLEAR</button>
+      <button id="hintbtn" type="button">NEED A LINK? (−25)</button>
       <button id="howbtn" type="button">HOW TO PLAY</button>
       <button id="againbtn" type="button" hidden>PLAY AGAIN</button>
     </div>
-    <div id="history"><h3>YOUR BRIDGE</h3><ol id="wordlist"></ol></div>
+    <div id="history"><h3>COMPOUNDS FORGED</h3><ol id="wordlist"></ol></div>
   </section>
 </main>
 
 <!-- Start / how-to-play / end overlay -->
 <div id="overlay">
   <div class="card">
-    <h1>LAST-LETTER <span>BRIDGE</span></h1>
-    <p class="tagline">Chain words. Lay planks. Cross the canyon.</p>
+    <h1>COMPOUND <span>CHAIN</span></h1>
+    <p class="tagline">Link words. Forge compounds. Don't break the chain.</p>
     <h2>HOW TO PLAY</h2>
     <ul>
-      <li><b>Spell a word</b> of 3 letters or more — every word you lay becomes a wooden plank.</li>
-      <li><b>The twist:</b> each next word must start with the <b>last letter</b> of the word before it. CAT → TIGER → RIVER → ROAD…</li>
-      <li><b>Build 10 planks</b> before the 3:00 timer runs out and your walker crosses the canyon.</li>
-      <li><b>Score:</b> 10 points per letter. Long words (6+) earn +30. Words with Q, Z, X or J earn +20. Start a word with the 🌟 golden letter and its points double. Three long words in a row adds a +25 streak bonus.</li>
+      <li><b>The twist:</b> every word you play must join the last word into a <b>real compound word</b>. SUN + FLOWER = <b>SUNFLOWER</b>. FLOWER + BED = <b>FLOWERBED</b>. BED + ROOM = <b>BEDROOM</b>…</li>
+      <li><b>Either side counts:</b> your word can go after the last one (SUN + SHINE) or before it (MOON + LIGHT, when LIGHT is last). The compound it makes is shown on the link.</li>
+      <li><b>Forge 12 links</b> before the 2:30 timer runs out to win. A word that is real but joins nothing, or is not in the word list, costs one of your 3 lives.</li>
+      <li><b>Score:</b> 10 points per letter of your word. A 6-letter word or longer earns +30. Three good links in a row adds a +25 streak bonus. Stuck? NEED A LINK shows one possible word for −25 points (3 hints per game).</li>
       <li><b>Controls:</b> type on your keyboard and press Enter, or tap the letters on screen. Backspace deletes a letter.</li>
     </ul>
-    <button id="startbtn" type="button">START CROSSING →</button>
-    <p class="fine">A word must be in the game's word list, and no word can be used twice.</p>
+    <button id="startbtn" type="button">START FORGING →</button>
+    <p class="fine">Only words in the game's word list count, and no word can be used twice in one chain.</p>
   </div>
 </div>
 
