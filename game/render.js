@@ -1,163 +1,161 @@
-// Drawing the crossing: planks, walker, score, timer, word box, history and
-// the start/end overlay. Render reads the state and writes the page; it
-// never changes the rules or the score.
-import { GAME_SECONDS, PLANKS_TO_WIN } from "./rules.js";
-import { clockText, needLetter, timeBonus } from "./state.js";
+// Drawing the chain: the links, the score, the timer, the word box, the
+// history and the start/end overlay. Render reads the state and writes the
+// page; it never changes the rules or the score.
+import { GAME_SECONDS, LINKS_TO_WIN, MAX_LIVES } from "./rules.js";
+import { clockText, linksLeft } from "./state.js";
 
 const $ = (id) => document.getElementById(id);
-const KEYBOARD_ROWS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
+const els = {};
+for (const id of ["score", "links", "best", "streak", "lives", "timerbar", "timertext",
+  "chain", "chainhint", "prompt", "startword", "currentword", "currenttext", "compound",
+  "wordbox", "wordtext", "feedback", "keyboard", "submitbtn", "clearbtn", "hintbtn",
+  "howbtn", "againbtn", "wordlist", "overlay"]) els[id] = $(id);
 
-/** Build the on-screen keyboard once; input.js wires its clicks. */
+export function drawAll(state) {
+  drawStats(state);
+  drawChain(state);
+  drawPrompt(state);
+  drawWordBox(state);
+  drawHistory(state);
+}
+
+export function drawStats(state) {
+  els.score.textContent = state.score;
+  els.links.textContent = `${state.forged.length} / ${LINKS_TO_WIN}`;
+  els.best.textContent = state.best ?? "—";
+  els.streak.textContent = `×${state.streak}`;
+  els.lives.textContent = "♥".repeat(state.lives) + "♡".repeat(MAX_LIVES - state.lives);
+  els.lives.classList.toggle("hearts", true);
+  els.timertext.textContent = clockText(state.secondsLeft);
+  const frac = Math.max(0, state.secondsLeft / GAME_SECONDS);
+  els.timerbar.style.width = `${frac * 100}%`;
+  els.timerbar.classList.toggle("low", state.secondsLeft <= 30);
+  els.hintbtn.textContent = state.hintsLeft > 0
+    ? `NEED A LINK? (−25, ${state.hintsLeft} left)`
+    : "NO HINTS LEFT";
+}
+
+export function drawChain(state) {
+  els.chain.innerHTML = "";
+  state.chain.forEach((link, i) => {
+    if (i > 0) {
+      const join = document.createElement("span");
+      join.className = "chainjoin";
+      join.textContent = "⛓";
+      els.chain.appendChild(join);
+    }
+    const el = document.createElement("span");
+    el.className = "link" + (i === 0 ? " start" : "") + (i === state.chain.length - 1 ? " latest" : "");
+    el.textContent = link.word;
+    if (link.compound) {
+      const made = document.createElement("span");
+      made.className = "made";
+      made.textContent = `= ${link.compound}`;
+      el.appendChild(made);
+    }
+    if (link.fresh) {
+      const made = document.createElement("span");
+      made.className = "made";
+      made.textContent = "fresh link";
+      el.appendChild(made);
+    }
+    els.chain.appendChild(el);
+  });
+  els.chainhint.textContent = state.phase === "playing"
+    ? `Play a word that joins ${state.current} into a real compound word — ${linksLeft(state)} more link${linksLeft(state) === 1 ? "" : "s"} to win.`
+    : "Play a word that joins the last link into a real compound word.";
+}
+
+function drawPrompt(state) {
+  els.startword.textContent = state.start;
+  els.currenttext.textContent = state.current;
+  els.prompt.innerHTML = state.phase === "playing"
+    ? `Last link: <b>${state.current}</b> — what joins it?`
+    : `First link: <b>${state.start}</b> is already on the table.`;
+}
+
+function drawWordBox(state) {
+  els.wordtext.textContent = state.typed;
+  els.wordbox.classList.remove("shake", "good");
+}
+
+export function drawHistory(state) {
+  els.wordlist.innerHTML = "";
+  for (const entry of state.forged) {
+    const li = document.createElement("li");
+    li.innerHTML = `<b>${entry.word}</b> <span class="made">→ ${entry.compound}</span>`;
+    els.wordlist.appendChild(li);
+  }
+}
+
+export function showCompound(text) {
+  els.compound.innerHTML = text;
+}
+
+export function feedback(text, kind) {
+  els.feedback.textContent = text;
+  els.feedback.className = kind ?? "";
+}
+
+export function shakeWordBox() {
+  els.wordbox.classList.remove("shake");
+  void els.wordbox.offsetWidth;
+  els.wordbox.classList.add("shake");
+}
+
+export function flashWordBoxGood() {
+  els.wordbox.classList.remove("good");
+  void els.wordbox.offsetWidth;
+  els.wordbox.classList.add("good");
+}
+
 export function buildKeyboard(onKey) {
-  const board = $("keyboard");
-  board.innerHTML = "";
-  for (const row of KEYBOARD_ROWS) {
+  const rows = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
+  els.keyboard.innerHTML = "";
+  for (const row of rows) {
     const rowEl = document.createElement("div");
     rowEl.className = "krow";
     for (const ch of row) {
       const key = document.createElement("button");
       key.type = "button";
       key.className = "key";
-      key.dataset.letter = ch;
-      key.textContent = ch.toUpperCase();
+      key.textContent = ch;
       key.addEventListener("click", () => onKey(ch));
       rowEl.appendChild(key);
     }
-    board.appendChild(rowEl);
-  }
-}
-
-/** Mark keyboard keys: the golden letter glows so it is easy to spot. */
-export function paintKeyboard(state) {
-  for (const key of document.querySelectorAll(".key")) {
-    key.classList.toggle("golden", key.dataset.letter === state.goldenLetter);
-  }
-}
-
-function plankSlots() {
-  const row = $("plankrow");
-  if (row.children.length === 0) {
-    for (let i = 0; i < PLANKS_TO_WIN; i++) {
-      const slot = document.createElement("div");
-      slot.className = "plank empty";
-      row.appendChild(slot);
+    if (row === "ZXCVBNM") {
+      const back = document.createElement("button");
+      back.type = "button";
+      back.className = "key wide";
+      back.textContent = "⌫";
+      back.addEventListener("click", () => onKey("BACKSPACE"));
+      rowEl.appendChild(back);
     }
+    els.keyboard.appendChild(rowEl);
   }
-  return [...row.children];
 }
 
-/** Draw every part of the page from the state. */
-export function render(state, opts = {}) {
-  $("score").textContent = String(state.score + (opts.countTimeBonus ? timeBonus(state) : 0));
-  $("planks").textContent = `${state.words.length} / ${PLANKS_TO_WIN}`;
-  $("best").textContent = state.bestWord
-    ? `${state.bestWord.word.toUpperCase()} (+${state.bestWord.points})`
-    : "—";
-  $("streak").textContent = `×${state.longStreak}`;
-  $("timertext").textContent = clockText(state);
-  const bar = $("timerbar");
-  bar.style.width = `${(state.secondsLeft / GAME_SECONDS) * 100}%`;
-  bar.classList.toggle("low", state.secondsLeft <= 30);
+export function showOverlay(html) {
+  els.overlay.innerHTML = `<div class="card">${html}</div>`;
+  els.overlay.hidden = false;
+}
 
-  const need = needLetter(state);
-  $("prompt").innerHTML = state.phase === "won"
-    ? "You crossed the canyon! ★"
-    : state.phase === "lost"
-      ? "Time ran out — the bridge is unfinished."
-      : need
-        ? `Next word must start with <b>${need.toUpperCase()}</b>`
-        : "First word: any word, 3 letters or more";
-  $("goldenletter").textContent = state.goldenLetter.toUpperCase();
-  $("wordtext").textContent = state.current.toUpperCase();
+export function hideOverlay() {
+  els.overlay.hidden = true;
+}
 
-  // Planks: one per laid word, the newest one stamped with the word.
-  const slots = plankSlots();
-  slots.forEach((slot, i) => {
-    const laid = state.words[i];
-    if (laid) {
-      slot.className = "plank" + (laid.golden ? " golden" : "") + (opts.newPlank === i ? " new" : "");
-      slot.textContent = laid.word;
-    } else {
-      slot.className = "plank empty";
-      slot.textContent = "";
-    }
+export function wireButtons(handlers) {
+  els.submitbtn.addEventListener("click", handlers.submit);
+  els.clearbtn.addEventListener("click", handlers.clear);
+  els.hintbtn.addEventListener("click", handlers.hint);
+  els.howbtn.addEventListener("click", handlers.how);
+  els.againbtn.addEventListener("click", handlers.again);
+  els.overlay.addEventListener("click", (event) => {
+    if (event.target.id === "startbtn") handlers.start();
+    if (event.target.classList.contains("endbtn")) handlers.again();
   });
-
-  // The walker stands on the last plank laid, or at the start cliff.
-  const walker = $("walker");
-  const step = state.words.length;
-  walker.style.left = step === 0 ? "2%" : `calc(${4 + (step - 0.5) * (92 / PLANKS_TO_WIN)}% - 17px)`;
-  walker.textContent = state.phase === "won" ? "🎉" : "🧑‍🦯";
-
-  // History of the bridge, newest last, with the points each word earned.
-  const list = $("wordlist");
-  list.innerHTML = "";
-  for (const entry of state.words) {
-    const li = document.createElement("li");
-    li.textContent = entry.word;
-    const small = document.createElement("small");
-    small.textContent = `+${entry.points}${entry.golden ? " ★" : ""}`;
-    li.appendChild(small);
-    list.appendChild(li);
-  }
-  paintKeyboard(state);
 }
 
-/** Show a feedback line under the word box, good or bad. */
-export function feedback(message, kind = "") {
-  const el = $("feedback");
-  el.textContent = message;
-  el.className = kind;
-}
-
-/** Shake the word box once, for a refused word. */
-export function shakeWordBox() {
-  const box = $("wordbox");
-  box.classList.remove("shake");
-  void box.offsetWidth; // restart the animation
-  box.classList.add("shake");
-}
-
-/** Show the start card (ready) or the end card (won/lost) over the game.
- * The start card is the one written in index.html; the end card is built
- * once and kept beside it, so the how-to text is never lost. */
-let endCard = null;
-
-export function showOverlay(state) {
-  const overlay = $("overlay");
-  const startCard = overlay.querySelector(".card");
-  if (state.phase === "ready") {
-    if (endCard) endCard.hidden = true;
-    startCard.hidden = false;
-    overlay.hidden = false;
-    $("againbtn").hidden = true;
-    return;
-  }
-  if (state.phase === "playing") {
-    overlay.hidden = true;
-    return;
-  }
-  // Won or lost: fill the end card and show it instead of the start card.
-  if (!endCard) {
-    endCard = document.createElement("div");
-    endCard.className = "card";
-    overlay.appendChild(endCard);
-  }
-  const bonus = timeBonus(state);
-  const total = state.score + bonus;
-  const words = state.words.map((w) => w.word.toUpperCase()).join(" → ");
-  endCard.innerHTML = `
-    <h1>${state.phase === "won" ? "YOU CROSSED! ★" : "TIME'S UP"}</h1>
-    <p class="tagline">${state.phase === "won" ? "The bridge held. The canyon is behind you." : "The bridge is unfinished — the walker waits."}</p>
-    <p class="endscore">Score ${total}${bonus > 0 ? ` (${state.score} + ${bonus} time bonus)` : ""} · ${state.words.length} / ${PLANKS_TO_WIN} planks</p>
-    <p class="endwords">${words || "No words laid yet."}</p>
-    <button id="endstartbtn" type="button">PLAY AGAIN →</button>
-    <p class="fine">Best word: ${state.bestWord ? `${state.bestWord.word.toUpperCase()} (+${state.bestWord.points})` : "—"}</p>`;
-  endCard.querySelector("#endstartbtn").addEventListener("click", () => {
-    document.dispatchEvent(new CustomEvent("bridge:restart"));
-  });
-  startCard.hidden = true;
-  endCard.hidden = false;
-  overlay.hidden = false;
-  $("againbtn").hidden = false;
+export function showAgainButton(show) {
+  els.againbtn.hidden = !show;
 }
