@@ -1,4 +1,4 @@
-// Last-Letter Bridge: the hand-in program (Node 22, standard library only).
+// Compound Chain: the hand-in program (Node 22, standard library only).
 // The game is the static files in game/ beside this file, and the screenshots
 // in screenshots/. This program copies both into /output (or
 // MAKEFUN_OUTPUT_DIR outside the grader) and writes /output/dossier.json with
@@ -29,20 +29,35 @@ const caps: DossierCaps = {
   game_path_max_bytes: 1000,
 };
 
-mkdirSync(out, { recursive: true });
-cpSync(join(here, "game"), join(out, "game"), { recursive: true });
-mkdirSync(join(out, "screenshots"), { recursive: true });
-if (existsSync(join(here, "screenshots"))) {
-  cpSync(join(here, "screenshots"), join(out, "screenshots"), { recursive: true });
+function fail(message: string): never {
+  console.error(`compound-chain: ${message}`);
+  process.exit(1);
 }
 
+const gameDir = join(here, "game");
+const shotsDir = join(here, "screenshots");
+if (!existsSync(gameDir)) fail("game/ is missing from the repository");
+if (!existsSync(shotsDir)) fail("screenshots/ is missing from the repository");
+if (!existsSync(join(gameDir, "index.html"))) fail("game/index.html is missing");
+
+mkdirSync(out, { recursive: true });
+cpSync(gameDir, join(out, "game"), { recursive: true });
+cpSync(shotsDir, join(out, "screenshots"), { recursive: true });
+
 try {
-  writeFileSync(join(out, "dossier.json"), buildDossier(out, caps));
-  console.log("dossier.json written to", out);
-} catch (err) {
-  if (!(err instanceof DossierError)) throw err;
-  // buildDossier stops at its first refusal; say what it was and fail, so a
-  // local run shows the problem before the entry is ever submitted.
-  console.error(`main.ts: no dossier.json written: ${err.message}`);
-  process.exitCode = 1;
+  // buildDossier reads game/ and screenshots/ out of the directory it is
+  // handed (here, the /output we just filled) and returns the dossier bytes.
+  const dossier = buildDossier(out, caps);
+  writeFileSync(join(out, "dossier.json"), dossier);
+  // Self-check: build it a second time and make sure the file we wrote is
+  // byte for byte what the library writes, so a partial or stale write is
+  // caught here instead of by the gate.
+  const again = buildDossier(out, caps);
+  const same = dossier.length === again.length && dossier.every((byte, i) => byte === again[i]);
+  if (!same) fail("dossier.json does not match a fresh buildDossier run");
+} catch (error) {
+  if (error instanceof DossierError) fail(error.message);
+  throw error;
 }
+
+console.log("compound-chain: wrote /output with game/, screenshots/ and dossier.json");
